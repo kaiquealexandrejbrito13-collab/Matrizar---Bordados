@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel de bordado</title>
+<meta name="claude:search" content="Painel para criar matrizes de bordado: início com atalhos, criar a partir de uma imagem, meus projetos, minha máquina e ajuda com assistente.">
+<style>
+:root{--bg:#ffffff;--fg:#3b2a2f;--mut:#8a6f75;--bd:#ecd6d0;--ac:#e8a2b1;--acf:#3b2a2f;--card:#f6e4e0;--ok:#2e7d32;--warn:#b26a00;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#241c1f;--fg:#f8eddc;--mut:#bba4a4;--bd:#4b3a3e;--ac:#eba9b7;--acf:#2a1d21;--card:#31252a;--ok:#6fcf73;--warn:#e8a33d}}
+:root[data-theme="dark"]{--bg:#241c1f;--fg:#f8eddc;--mut:#bba4a4;--bd:#4b3a3e;--ac:#eba9b7;--acf:#2a1d21;--card:#31252a;--ok:#6fcf73;--warn:#e8a33d}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:18px;margin:0 0 6px}
+p{margin:0 0 12px}.mut{color:var(--mut);font-size:14px}
+.bar{height:4px;background:var(--bd);border-radius:2px;overflow:hidden;margin-bottom:6px}
+.bar i{display:block;height:100%;width:0;background:var(--ac);transition:width .5s ease}
+.lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:20px}
+.lbl span{transition:color .3s}.lbl .on{color:var(--fg);font-weight:600}
+.panel{display:none;opacity:0;transform:translateY(14px);transition:opacity .3s ease,transform .3s ease}
+.panel.show{display:block}.panel.in{opacity:1;transform:none}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:180px;border:2px dashed var(--bd);border-radius:12px;cursor:pointer;text-align:center;padding:16px;transition:border-color .25s,background .25s,transform .25s}
+.drop:hover,.drop.over{border-color:var(--ac);background:var(--card);transform:scale(1.01)}
+.drop input{display:none}
+.thumb{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:12px auto;opacity:0;transform:scale(.96);transition:opacity .4s,transform .4s;background:repeating-conic-gradient(#f1d3d6 0 25%,#fbf5e9 0 50%) 0/16px 16px}
+.thumb.in{opacity:1;transform:none}
+button,.btn{font:inherit;border:1px solid var(--ac);background:var(--ac);color:var(--acf);padding:10px 18px;border-radius:8px;cursor:pointer;transition:transform .2s,opacity .25s,background .25s,box-shadow .25s}
+button:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 3px 10px rgba(0,0,0,.18)}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.sec{background:transparent;color:var(--fg);border-color:var(--bd)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.row .grow{flex:1}
+.checks{list-style:none;padding:0;margin:14px 0}
+.checks li{display:flex;gap:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;opacity:0;transform:translateX(-10px);transition:opacity .4s,transform .4s}
+.checks li.in{opacity:1;transform:none}
+.checks b{min-width:20px}.ok b{color:var(--ok)}.warn b{color:var(--warn)}
+.prog{height:6px;background:var(--bd);border-radius:3px;overflow:hidden;margin:14px 0}.prog i{display:block;height:100%;width:0;background:var(--ac);transition:width 2.2s ease}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.card{text-align:left;background:var(--card);color:var(--fg);border:2px solid transparent;padding:12px;border-radius:10px}
+.card:hover:not(:disabled){box-shadow:0 3px 10px rgba(0,0,0,.15)}
+.card.sel{border-color:var(--ac)}.card small{display:block;color:var(--mut);margin-top:2px}
+.note{max-height:0;overflow:hidden;opacity:0;transition:max-height .4s ease,opacity .4s ease,margin .4s;background:var(--card);border-radius:8px;padding:0 12px}
+.note.open{max-height:200px;opacity:1;margin-top:12px;padding:10px 12px}
+label{display:block;font-size:14px;margin:12px 0 4px}
+select,input[type=number]{font:inherit;width:100%;padding:9px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+input[type=range]{width:100%;accent-color:var(--ac)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hoop{position:relative;margin:14px auto;max-width:340px;width:100%;border:2px dashed var(--mut);border-radius:8px;background:var(--card);transition:aspect-ratio .4s}
+.hoop img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);object-fit:contain;transition:width .35s ease,height .35s ease;outline:1px solid var(--ac)}
+canvas#cv{width:100%;border:1px solid var(--bd);border-radius:8px;display:block}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0;font-size:14px;color:var(--mut)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--bd);vertical-align:-2px;margin-right:6px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0 0 8px}dt{color:var(--mut)}dd{margin:0}
+.msg{min-height:24px;margin-top:12px;font-size:14px;opacity:0;transition:opacity .35s}.msg.in{opacity:1}
+.job{max-height:0;overflow:hidden;opacity:0;transition:max-height .5s ease,opacity .4s}.job.open{max-height:700px;opacity:1;margin-top:14px}
+.job ol{margin:8px 0;padding-left:22px}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+#pname,.d-f input,.d-f select,.d-f textarea,.d-bar input,.d-bar select{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+textarea{resize:vertical;min-height:90px}
+.d-app{display:flex;min-height:100vh}
+.d-side{width:230px;flex:none;border-right:1px solid var(--bd);padding:20px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px;background:var(--bg)}
+.d-brand{font-weight:700;font-size:19px;padding:4px 12px 16px}
+.d-nav{display:flex;flex-direction:column;gap:4px}
+.d-nav button{display:flex;align-items:center;gap:12px;width:100%;background:transparent;color:var(--fg);border:0;border-radius:10px;padding:11px 12px;text-align:left;font-size:16px}
+.d-nav button svg{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.d-nav button:hover:not(:disabled){transform:none;box-shadow:none;background:var(--card)}
+.d-nav button.on{background:var(--ac);color:var(--acf);font-weight:600}
+.d-main{flex:1;min-width:0}
+.d-view{display:none;opacity:0;transform:translateY(12px);transition:opacity .3s ease,transform .3s ease;padding:22px 18px 96px;max-width:1000px;margin:0 auto}
+.d-view.show{display:block}.d-view.in{opacity:1;transform:none}
+#v-criar{padding:0 0 96px;max-width:780px}
+.d-view h1{font-size:24px;margin:0 0 4px}.d-view>.mut{margin:0 0 18px}
+.d-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.d-sc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.d-sc{display:flex;flex-direction:column;align-items:flex-start;gap:8px;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:14px;padding:18px;text-align:left;min-height:130px}
+.d-sc svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.d-sc b{font-size:17px}.d-sc span{font-size:14px;color:var(--mut)}
+.d-sc.main{background:var(--ac);color:var(--acf);border-color:var(--ac)}.d-sc.main span{color:inherit;opacity:.8}
+.d-hub{margin:16px 0 8px}
+.d-top{width:100%;min-height:120px;flex-direction:row!important;align-items:center;gap:18px!important;padding:22px 24px}
+.d-top svg{width:44px!important;height:44px!important}.d-top b{font-size:24px!important;display:block}.d-top span{font-size:15px!important}
+.d-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.d-col{display:flex;flex-direction:column;gap:12px}.d-col .d-sc{flex:1}
+@media(max-width:520px){.d-top{padding:18px;gap:14px!important}.d-top b{font-size:21px!important}.d-cols{gap:10px}.d-col{gap:10px}.d-col .d-sc{padding:14px;min-height:118px}}
+.d-topbar{display:flex;justify-content:flex-end;padding:10px 16px 0;max-width:1000px;margin:0 auto}
+#acct-btn{padding:8px 16px;font-size:14px;min-height:0;border-radius:20px}
+.d-sit{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:1px 9px;font-size:12px;font-weight:600;margin-left:6px;vertical-align:2px}
+dialog select,dialog input[type=number],dialog input[type=date]{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:8px}
+.d-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:8px 0 24px}
+.d-stat{border:1px solid var(--bd);border-radius:12px;padding:14px}.d-stat b{display:block;font-size:26px}.d-stat span{font-size:13px;color:var(--mut)}
+h2.d-h{font-size:18px;margin:22px 0 10px}
+.d-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.d-pc{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column;transition:transform .25s,box-shadow .25s,opacity .3s;animation:dIn .35s ease both}
+.d-pc:hover{transform:translateY(-3px);box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.d-pc img{width:100%;aspect-ratio:4/3;object-fit:cover;background:var(--card);display:block}
+.d-pb{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}.d-pb h3{margin:0;font-size:16px;word-break:break-word}.d-pb p{margin:0;font-size:13px;color:var(--mut)}
+.d-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:8px}.d-act button{padding:7px 11px;font-size:13px}
+.d-bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.d-bar>*{flex:1;min-width:160px}
+.d-empty{text-align:center;border:2px dashed var(--bd);border-radius:14px;padding:36px 16px}.d-empty p{margin:0 0 14px}
+.d-card{border:1px solid var(--bd);border-radius:14px;padding:16px;margin-bottom:16px}
+.d-f label{display:block;font-size:14px;margin:12px 0 4px}.d-f .two{gap:12px}
+.d-ml{display:grid;gap:12px}
+.d-mc{border:1px solid var(--bd);border-radius:14px;padding:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;animation:dIn .35s ease both}
+.d-mc h3{margin:0 0 2px;font-size:16px}.d-mc p{margin:0;font-size:13px;color:var(--mut)}
+.d-badge{display:inline-block;background:var(--ac);color:var(--acf);font-size:12px;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:2px}
+.d-help{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:900px){.d-help{grid-template-columns:1fr 1fr}}
+.d-steps{padding-left:20px;margin:6px 0}.d-steps li{margin:6px 0}
+details.d-q{border:1px solid var(--bd);border-radius:10px;padding:2px 12px;margin-bottom:8px;transition:background .25s}details.d-q[open]{background:var(--card)}
+details.d-q summary{cursor:pointer;padding:10px 0;font-weight:600}details.d-q p{margin:0 0 10px;font-size:15px}
+.d-chat{display:flex;flex-direction:column;height:380px}
+.d-log{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.d-m{max-width:88%;padding:9px 13px;border-radius:14px;font-size:15px;animation:dIn .3s ease both;white-space:pre-line}
+.d-m.bot{background:var(--card);align-self:flex-start;border-bottom-left-radius:4px}.d-m.me{background:var(--ac);color:var(--acf);align-self:flex-end;border-bottom-right-radius:4px}
+.d-chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.d-chips button{padding:6px 12px;font-size:13px;background:var(--card);color:var(--fg);border:1px solid var(--bd)}
+.d-send{display:flex;gap:8px}.d-send input{flex:1;font:inherit;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg)}
+.d-banner{background:var(--card);border-bottom:1px solid var(--bd);padding:10px 16px;font-size:14px}
+.d-toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);background:var(--ac);color:var(--acf);padding:11px 18px;border-radius:30px;font-size:15px;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s;z-index:60;max-width:90%;text-align:center}
+.d-toast.in{opacity:1;transform:translate(-50%,0)}
+dialog{border:1px solid var(--bd);border-radius:14px;background:var(--bg);color:var(--fg);padding:20px;max-width:420px;width:calc(100% - 32px)}
+dialog[open]{animation:dIn .25s ease both}dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog h3{margin:0 0 6px}dialog p{margin:0 0 12px}dialog input{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--fg);margin-bottom:12px}
+@keyframes dIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media(max-width:820px){.d-app{display:block}
+.d-side{position:fixed;left:0;right:0;bottom:0;top:auto;width:auto;height:auto;flex-direction:row;border-right:0;border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));z-index:50}
+.d-brand{display:none}.d-nav{flex-direction:row;width:100%;justify-content:space-around}
+.d-nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;text-align:center;justify-content:center;min-width:0}
+.d-nav button svg{width:22px;height:22px}
+.d-nav button[data-nav="inicio"]{order:1}.d-nav button[data-nav="projetos"]{order:2}.d-nav button[data-nav="criar"]{order:3}.d-nav button[data-nav="maquina"]{order:4}.d-nav button[data-nav="ajuda"]{order:5}
+.d-nav{align-items:flex-end}
+.d-nav button[data-nav="criar"]{flex:0 0 66px;width:66px;height:66px;margin-top:-30px;border-radius:50%;background:var(--ac);color:var(--acf);box-shadow:0 4px 14px rgba(0,0,0,.28);border:3px solid var(--bg);justify-content:center;font-weight:700}
+.d-nav button[data-nav="criar"]:hover:not(:disabled){background:var(--ac)}
+.d-nav button[data-nav="criar"]:not(.on){opacity:.92}
+.d-nav button[data-nav="criar"] svg{width:26px;height:26px}}
+</style>
+</head>
+<body>
+<div class="d-app">
+<aside class="d-side"><div class="d-brand" id="d-brand">Bordado</div>
+<nav class="d-nav">
+<button data-nav="inicio" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button>
+<button data-nav="criar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Criar</span></button>
+<button data-nav="projetos"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><span>Meus projetos</span></button>
+<button data-nav="maquina"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="10" rx="2"/><path d="M12 14v6M8 20h8"/></svg><span>Minha máquina</span></button>
+<button data-nav="ajuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></svg><span>Ajuda</span></button>
+</nav></aside>
+<div class="d-main">
+<div class="d-topbar"><button class="sec" id="acct-btn" type="button">Entrar</button></div>
+<div class="d-banner" id="d-warn" hidden>O salvamento permanente não está disponível neste modo de abertura. Os projetos e máquinas ficam só enquanto esta página estiver aberta. Abra o arquivo direto no navegador para guardar de verdade.</div>
+
+<section class="d-view" id="v-inicio">
+<h1 id="d-hello">Olá! O que vamos bordar hoje?</h1>
+<p class="mut">Atalhos rápidos para o que você mais usa.</p>
+<div class="d-hub">
+<button class="d-sc main d-top" data-nav="criar"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><div><b>Criar</b><span>Abrir a área de criação de matrizes</span></div></button>
+<div class="d-cols">
+<div class="d-col">
+<button class="d-sc" id="sc-new"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>Nova matriz</b><span>Começar do zero com uma imagem</span></button>
+<button class="d-sc" data-nav="projetos"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg><b>Meus projetos</b><span>Tudo o que você já criou</span></button>
+</div>
+<div class="d-col">
+<button class="d-sc" data-nav="maquina"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="10" rx="2"/><path d="M12 14v6M8 20h8"/></svg><b>Minha máquina</b><span>Nome e tipo das suas máquinas</span></button>
+<button class="d-sc" data-nav="ajuda"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 015 .5c0 1.7-2.5 2-2.5 3.5M12 17h.01"/></svg><b>Ajuda</b><span>Como usar e suporte</span></button>
+</div>
+</div>
+</div>
+<div class="d-stats"><div class="d-stat"><b id="st-p">0</b><span>projetos criados</span></div><div class="d-stat"><b id="st-m">0</b><span>máquinas cadastradas</span></div><div class="d-stat"><b id="st-s">0</b><span>pontos bordados no total</span></div></div>
+<h2 class="d-h">Projetos recentes</h2>
+<div class="d-grid" id="d-recent"></div>
+<p class="mut" id="d-recent-empty">Você ainda não salvou nenhum projeto. Toque em "Nova matriz" para começar.</p>
+<h2 class="d-h">Dica do dia</h2>
+<div class="d-card" id="d-tip"></div>
+</section>
+
+<section class="d-view" id="v-criar">
+<main>
+<h1>Imagem para bordado</h1>
+<div class="bar"><i id="bar"></i></div>
+<div class="lbl" id="lbl"><span>Imagem</span><span>Tecido</span><span>Tamanho</span><span>Prévia</span><span>Saída</span></div>
+
+<section class="panel" id="p0">
+<h2>1. Enviar imagem</h2>
+<p class="mut">Qualquer imagem (PNG, JPG, WebP, SVG, GIF). Logotipos e desenhos com poucas cores funcionam melhor.</p>
+<label class="drop" id="drop"><span>Toque ou arraste a imagem aqui</span><span class="mut">O sistema analisa a imagem após o envio</span><input type="file" id="file" accept="image/*"></label>
+<img class="thumb" id="thumb" alt="Imagem enviada" hidden>
+<div id="ana" hidden>
+<div class="prog"><i id="pg"></i></div><p class="mut" id="anaT">Analisando imagem…</p>
+<ul class="checks" id="checks"></ul>
+</div>
+<div class="row"><button id="n0" disabled>Continuar</button></div>
+</section>
+
+<section class="panel" id="p1">
+<h2>2. Tipo de tecido</h2>
+<p class="mut">O tecido define o estabilizador e a densidade dos pontos.</p>
+<div class="grid" id="fabs"></div>
+<div class="note" id="fnote"></div>
+<p class="mut" style="margin-top:12px;font-size:12px">Recomendações baseadas em guias de estabilizadores (Bernina, Kimberbell, Echidna Sewing). Sempre faça um teste em retalho.</p>
+<div class="row"><button class="sec" data-go="0">Voltar</button><button id="n1" disabled>Continuar</button></div>
+</section>
+
+<section class="panel" id="p2">
+<h2>3. Máquina e tamanho</h2>
+<label for="mach">Máquina de bordado</label>
+<select id="mach"></select>
+<div class="two" id="cust" hidden><div><label for="cw">Largura do aro (mm)</label><input type="number" id="cw" value="100" min="30"></div><div><label for="ch">Altura do aro (mm)</label><input type="number" id="ch" value="100" min="30"></div></div>
+<p class="mut" id="hinfo" style="margin-top:8px"></p>
+<div class="hoop" id="hoop"><img id="himg" alt="Posição do bordado"></div>
+<label for="sz">Largura do bordado: <b id="szv"></b></label>
+<input type="range" id="sz" min="10" max="100" step="1" value="50">
+<p class="mut">Medidas aproximadas de área de bordado. Confirme no manual da sua máquina.</p>
+<div class="row"><button class="sec" data-go="1">Voltar</button><button id="n2">Gerar prévia</button></div>
+</section>
+
+<section class="panel" id="p3">
+<h2>4. Prévia do bordado</h2>
+<div style="overflow:auto;border-radius:8px"><canvas id="cv"></canvas></div>
+<div class="stats" id="stats"></div>
+<div class="two">
+<div><label for="md">Modo</label><select id="md"><option value="auto">Automático</option><option value="grafico">Gráfico (regiões)</option><option value="foto">Foto (mistura de fios)</option></select></div>
+<div><label for="mx">Mistura (modo foto)</label><select id="mx"><option value=".3">Máxima (0,3 mm)</option><option value=".4">Ultra (0,4 mm)</option><option value=".5" selected>Fina (0,5 mm)</option><option value=".8">Média (0,8 mm)</option></select></div>
+</div>
+<div class="two">
+<div><label for="k">Máximo de cores: <b id="kv">24</b></label><input type="range" id="k" min="2" max="40" value="24"></div>
+<div><label for="fc">Cor do tecido</label><input type="color" id="fc" value="#f8f0e0" style="width:100%;height:40px"></div>
+</div>
+<div class="two">
+<div><label for="pr">Precisão</label><select id="pr"><option value=".3">Normal (0,3 mm)</option><option value=".2">Alta (0,2 mm)</option><option value=".12" selected>Máxima (0,12 mm)</option><option value=".08">Ultra (0,08 mm)</option></select></div>
+<div><label for="sp">Espaçamento: <b id="spv">0.40</b> mm</label><input type="range" id="sp" min="20" max="70" value="40"></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="aut" checked> Cores automáticas (usa só as necessárias, até o máximo)</label>
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="out" checked> Contorno nítido nas bordas</label>
+<label for="tx">Limpeza de textura: <b id="txv">1</b> (0 = nenhuma)</label><input type="range" id="tx" min="0" max="2" value="1">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="edg" checked> Contornos de detalhe sobre a foto (modo foto)</label>
+<label for="th">Espessura do fio</label><select id="th"><option value="0">Padrão (40wt, 0,4 mm)</option><option value="1">Fino (60wt, 0,3 mm)</option><option value="2">Ultrafino (0,25 mm)</option></select>
+<p class="mut" style="margin:4px 0 0">Fio fino pede linha 60wt e agulha 65/9. Teste em retalho.</p>
+<label for="shp">Nitidez (modo foto): <b id="shpv">0.7</b></label><input type="range" id="shp" min="0" max="15" value="7">
+<label for="sl">Comprimento do ponto: <b id="slv">3.4</b> mm</label><input type="range" id="sl" min="15" max="40" value="34">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="smo"> Suavizar ruído (simplifica a imagem)</label>
+<label for="zm">Zoom: <b id="zmv">1</b>×</label><input type="range" id="zm" min="1" max="6" step=".5" value="1">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="nobg" checked> Ignorar fundo da imagem</label>
+<div class="row"><button class="sec" data-go="2">Voltar</button><button class="sec" id="replay">Repetir animação</button><button id="n3" disabled>Continuar</button></div>
+</section>
+
+<section class="panel" id="p4">
+<h2>5. Saída</h2>
+<dl id="sum"></dl>
+<label for="pname">Nome do projeto</label><input type="text" id="pname" maxlength="60" placeholder="Ex.: Rosas do tapete">
+<div class="row"><button class="sec grow" id="savep">Salvar em Meus projetos</button></div>
+<div class="row"><button class="grow" id="usb">Enviar para pendrive</button><button class="grow" id="prod">Produzir bordado</button></div>
+<div class="msg" id="msg"></div>
+<div class="row" style="margin-top:8px"><button class="sec" id="goproj" hidden>Ver meus projetos</button></div>
+<div class="job" id="job"></div>
+<div class="row"><button class="sec" data-go="3">Voltar</button></div>
+</section>
+</main>
+</section>
+
+<section class="d-view" id="v-projetos">
+<div class="d-head"><div><h1>Meus projetos</h1><p class="mut" style="margin:0">Tudo o que você criou fica guardado aqui.</p></div><button id="p-new">Nova matriz</button></div>
+<div class="d-bar"><input type="search" id="d-q" placeholder="Buscar pelo nome" aria-label="Buscar projeto"><select id="d-so" aria-label="Ordenar"><option value="recente">Mais recentes</option><option value="nome">Nome (A a Z)</option></select></div>
+<div class="d-grid" id="d-plist"></div>
+<div class="d-empty" id="d-empty"><p>Nenhum projeto salvo ainda.</p><button id="p-new2">Criar a primeira matriz</button></div>
+</section>
+
+<section class="d-view" id="v-maquina">
+<h1>Minha máquina</h1><p class="mut">Cadastre as suas máquinas de bordar. A máquina padrão já vem escolhida na hora de criar.</p>
+<div class="d-card d-f"><h2 class="d-h" style="margin-top:0" id="m-title">Adicionar máquina</h2>
+<label for="m-pre">Modelos comuns (opcional)</label><select id="m-pre"></select>
+<div class="two"><div><label for="m-nome">Nome da máquina</label><input id="m-nome" maxlength="40" placeholder="Ex.: Minha Brother"></div><div><label for="m-mod">Marca ou modelo</label><input id="m-mod" maxlength="40" placeholder="Ex.: PE800"></div></div>
+<div class="two"><div><label for="m-tipo">Tipo</label><select id="m-tipo"><option>Doméstica de 1 agulha</option><option>Doméstica de várias agulhas</option><option>Semi-industrial</option><option>Industrial</option><option>Outra</option></select></div><div><label for="m-fmt">Arquivo que a máquina lê</label><select id="m-fmt"><option>DST</option><option>PES</option><option>JEF</option><option>EXP</option><option>VP3</option><option>Outro</option></select></div></div>
+<div class="two"><div><label for="m-w">Largura do aro (mm)</label><input id="m-w" type="number" min="30" value="100"></div><div><label for="m-h">Altura do aro (mm)</label><input id="m-h" type="number" min="30" value="100"></div></div>
+<label for="m-obs">Observações</label><input id="m-obs" maxlength="80" placeholder="Opcional">
+<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="m-def" style="width:auto"> Usar como máquina padrão</label>
+<div class="row"><button id="m-save">Salvar máquina</button><button class="sec" id="m-cancel" hidden>Cancelar edição</button></div>
+<p class="mut" style="margin:10px 0 0">A matriz sai no formato DST. Se a sua máquina lê PES ou JEF, converta o arquivo num programa de bordado.</p>
+</div>
+<h2 class="d-h">Máquinas cadastradas</h2>
+<div class="d-ml" id="m-list"></div><p class="mut" id="m-empty">Nenhuma máquina cadastrada ainda.</p>
+</section>
+
+<section class="d-view" id="v-assinantes">
+<div class="d-head"><div><h1>Assinantes</h1><p class="mut" style="margin:0">Quem pagou, quem não pagou e quem renovou.</p></div><button class="sec" id="a-csv">Baixar CSV</button></div>
+<div class="d-stats" id="a-stats"></div>
+<div class="d-bar"><input type="search" id="a-q" placeholder="Buscar por nome ou e-mail" aria-label="Buscar assinante"><select id="a-f" aria-label="Filtrar"><option value="">Todos</option><option value="em_dia">Em dia</option><option value="vencida">Vencidos (não renovaram)</option><option value="nunca_pagou">Nunca pagaram</option><option value="cancelada">Cancelados</option><option value="renovou">Já renovaram</option></select></div>
+<div class="d-ml" id="a-list"></div><p class="mut" id="a-empty" hidden>Nenhum assinante encontrado.</p>
+</section>
+<section class="d-view" id="v-ajuda">
+<h1>Ajuda</h1><p class="mut">Explicações de como usar e um assistente para tirar dúvidas.</p>
+<div class="d-help">
+<div>
+<div class="d-card"><h2 class="d-h" style="margin-top:0">Primeiros passos</h2><ol class="d-steps"><li><b>Criar:</b> envie uma imagem. O sistema analisa e avisa se algo pode dar problema.</li><li><b>Tecido:</b> escolha o tecido. Ele define o estabilizador e a densidade dos pontos.</li><li><b>Tamanho:</b> escolha a máquina e o tamanho do bordado dentro do aro.</li><li><b>Prévia:</b> veja os pontos sendo desenhados e ajuste cores e detalhes.</li><li><b>Saída:</b> salve em Meus projetos e envie o arquivo para o pendrive.</li></ol></div>
+<div class="d-card"><h2 class="d-h" style="margin-top:0">Perguntas frequentes</h2>
+<details class="d-q"><summary>Qual imagem funciona melhor?</summary><p>Logotipos, ícones e desenhos com fundo liso ficam excelentes. Fotos funcionam no estilo Foto, que mistura fios, mas perdem detalhes muito pequenos.</p></details>
+<details class="d-q"><summary>Como levar o bordado para a máquina?</summary><p>Em Criar, na etapa final, toque em "Enviar para pendrive" e escolha a pasta do pendrive. Use pendrive pequeno, formatado em FAT32, e deixe o arquivo na pasta principal.</p></details>
+<details class="d-q"><summary>A máquina não lê o arquivo. E agora?</summary><p>O arquivo sai em DST. Máquinas Brother costumam ler PES e Janome lê JEF. Converta o DST com um programa de bordado ou o conversor do fabricante.</p></details>
+<details class="d-q"><summary>Por que tem tantos saltos?</summary><p>Cada região da mesma cor é bordada em separado. Ative o corte automático de fio da máquina ou apare os fios soltos depois.</p></details>
+<details class="d-q"><summary>Quantas cores devo usar?</summary><p>Para desenhos, deixe o modo automático. Cada cor é uma troca de linha manual na maioria das máquinas, então de 8 a 15 cores é prático.</p></details>
+<details class="d-q"><summary>Preciso testar antes?</summary><p>Sempre. Faça um teste num retalho do mesmo tecido, com a mesma linha e o mesmo estabilizador.</p></details>
+</div></div>
+<div>
+<div class="d-card"><h2 class="d-h" style="margin-top:0">Assistente de ajuda</h2>
+<div class="d-chat"><div class="d-log" id="c-log"></div><div class="d-chips" id="c-chips"></div><div class="d-send"><input id="c-in" placeholder="Escreva sua dúvida" aria-label="Sua dúvida"><button id="c-go">Enviar</button></div></div></div>
+<div class="d-card d-f"><h2 class="d-h" style="margin-top:0">Falar com o suporte</h2>
+<label for="s-ass">Assunto</label><input id="s-ass" maxlength="80">
+<label for="s-msg">Mensagem</label><textarea id="s-msg" maxlength="800"></textarea>
+<div class="row"><button id="s-go">Enviar mensagem</button></div></div>
+</div></div>
+</section>
+</div></div>
+<dialog id="dlg"><h3 id="dlg-t"></h3><p id="dlg-p" class="mut"></p><input id="dlg-i" hidden><div class="row" style="margin-top:0"><button id="dlg-ok">Confirmar</button><button class="sec" id="dlg-no">Cancelar</button></div></dialog>
+<dialog id="authd"><h3 id="au-t">Entrar</h3><div class="d-f"><div id="au-nome-w" hidden><label for="au-nome">Nome</label><input id="au-nome" maxlength="60" autocomplete="name"></div><label for="au-email">E-mail</label><input id="au-email" type="email" autocomplete="email"><label for="au-pass">Senha (mínimo 8 caracteres)</label><input id="au-pass" type="password" autocomplete="current-password"></div><p class="mut" id="au-msg" role="status"></p><div class="row" style="margin-top:0"><button id="au-ok">Entrar</button><button class="sec" id="au-sw" type="button">Criar conta</button><button class="sec" id="au-x" type="button">Fechar</button></div></dialog>
+<dialog id="acctd"><h3 id="ac-n"></h3><p class="mut" id="ac-e"></p><div class="d-card" id="ac-s"></div><div class="row" style="margin-top:0"><button id="ac-adm" hidden>Ver assinantes</button><button class="sec" id="ac-out" type="button">Sair</button><button class="sec" id="ac-x" type="button">Fechar</button></div></dialog>
+<dialog id="payd"><h3>Registrar pagamento</h3><p class="mut" id="pd-who"></p><div class="d-f"><label for="pd-pl">Plano</label><select id="pd-pl"></select><label for="pd-v">Valor (R$)</label><input id="pd-v" type="number" min="0" step="0.01"><label for="pd-d">Data do pagamento</label><input id="pd-d" type="date"></div><div class="row"><button id="pd-ok">Registrar</button><button class="sec" id="pd-x" type="button">Cancelar</button></div></dialog>
+<div class="d-toast" id="toast" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const $=s=>document.querySelector(s),P=[0,1,2,3,4].map(i=>$('#p'+i));
+const S={img:null,iw:0,ih:0,fab:null,W:50,k:24,tex:1,mode:'auto',uniq:0,bgFrac:0,mix:.5,auto:true,outline:true,prec:.12,sl:3.4,smooth:false,zoom:1,sp:.4,bg:true,st:[],cols:[],hw:100,hh:100};
+const FAB=[
+{n:'Algodão / tricoline',d:.4,s:'Tear-away (rasgável)',t:'Tecido plano estável. Estabilizador rasgável remove limpo e reduz volume atrás do desenho.'},
+{n:'Jeans / denim',d:.4,s:'Tear-away médio',t:'Estrutura natural forte. Rasgável médio funciona bem em desenhos pequenos.'},
+{n:'Lona / canvas',d:.4,s:'Tear-away médio',t:'Tecido firme e encorpado. Bom para bolsas e decoração.'},
+{n:'Linho / feltro',d:.42,s:'Tear-away',t:'Tecidos estáveis. Feltro aceita bem desenhos densos.'},
+{n:'Malha / camiseta / polo',d:.5,s:'Cut-away macio (cortável)',t:'Tecido elástico: use estabilizador cortável, que fica no avesso e dá suporte permanente. Prefira densidade menor.'},
+{n:'Moletom / fleece',d:.5,s:'Cut-away + topping hidrossolúvel',t:'Superfície felpuda: o topping evita que os pontos afundem.'},
+{n:'Toalha / veludo',d:.45,s:'Topping hidrossolúvel + backing',t:'Os laços ou pelos escondem pontos finos. Use topping por cima.'},
+{n:'Organza / tule / chiffon',d:.55,s:'Wash-away (dissolve na água)',t:'Tecidos leves e delicados: desenhos leves e estabilizador solúvel.'},
+{n:'Couro / sintético',d:.5,s:'Adesivo (sem aro)',t:'Não prenda no aro para não marcar: use estabilizador adesivo. Evite densidade alta.'}
+];
+const MAC0=[['Brother PE535 / SE600',100,100],['Brother PE800',130,180],['Brother PR680W',200,300],['Janome MC500E',200,280],['Janome MB-4S',200,126],['Industrial genérica',350,350],['Personalizada…',100,100]];
+let MAC=MAC0.slice(),userMachines=[];
+let cur=0;
+function go(n){const o=P[cur],w=P[n];o.classList.remove('in');setTimeout(()=>{o.classList.remove('show');w.classList.add('show');void w.offsetWidth;w.classList.add('in');cur=n;$('#bar').style.width=(n+1)/5*100+'%';[...$('#lbl').children].forEach((e,i)=>e.classList.toggle('on',i===n));scrollTo({top:0,behavior:'smooth'});if(n===2)setup2();if(n===3){$('#sp').value=Math.round(S.sp*100);$('#spv').textContent=S.sp.toFixed(2);gen()};if(n===4)sum()},280)}
+P[0].classList.add('show');setTimeout(()=>{P[0].classList.add('in');$('#bar').style.width='20%';$('#lbl').children[0].classList.add('on')},30);
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+['n0','n1','n2','n3'].forEach((id,i)=>$('#'+id).onclick=()=>go(i+1));
+
+/* 1 - upload e análise */
+const drop=$('#drop');
+['dragover','dragenter'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,x=>{x.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('#file').onchange=e=>load(e.target.files[0]);
+function load(f){if(!f||!f.type.startsWith('image/'))return;const u=URL.createObjectURL(f),im=new Image();
+im.onload=()=>{S.img=im;S.iw=im.naturalWidth||im.width||300;S.ih=im.naturalHeight||im.height||300;const t=$('#thumb');t.src=u;t.hidden=false;$('#himg').src=u;requestAnimationFrame(()=>t.classList.add('in'));analyze()};
+im.onerror=()=>{$('#anaT').textContent='Não foi possível ler esta imagem.';$('#ana').hidden=false};im.src=u}
+function analyze(){$('#n0').disabled=true;const a=$('#ana');a.hidden=false;$('#checks').innerHTML='';$('#anaT').textContent='Analisando imagem…';const pg=$('#pg');pg.style.transition='none';pg.style.width='0';void pg.offsetWidth;pg.style.transition='';pg.style.width='100%';
+const c=document.createElement('canvas'),m=Math.min(1,256/Math.max(S.iw,S.ih));c.width=Math.max(1,S.iw*m|0);c.height=Math.max(1,S.ih*m|0);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(S.img,0,0,c.width,c.height);
+const d=x.getImageData(0,0,c.width,c.height).data,n=c.width*c.height,L=i=>.3*d[i]+.59*d[i+1]+.11*d[i+2];let tr=0,s=0,s2=0,ed=0;const u=new Set();
+for(let i=0;i<n;i++){const p=i*4,l=L(p);if(d[p+3]<250)tr++;s+=l;s2+=l*l;u.add((d[p]>>4)<<8|(d[p+1]>>4)<<4|d[p+2]>>4);if(i%c.width&&i>c.width&&Math.abs(l-L(p-4))+Math.abs(l-L(p-c.width*4))>60)ed++}
+S.uniq=u.size;const mu=s/n,sd=Math.sqrt(Math.max(0,s2/n-mu*mu)),E=ed/n,T=tr/n;
+const cp=[0,c.width-1,(c.height-1)*c.width,n-1].map(i=>i*4),ca=[0,1,2].map(k=>cp.reduce((a,p)=>a+d[p+k],0)/4);let nb=0;for(let i=0;i<n;i++){const p=i*4;if(Math.abs(d[p]-ca[0])+Math.abs(d[p+1]-ca[1])+Math.abs(d[p+2]-ca[2])<45||d[p+3]<128)nb++}
+S.bgFrac=cp.every(p=>Math.abs(d[p]-ca[0])+Math.abs(d[p+1]-ca[1])+Math.abs(d[p+2]-ca[2])<60)?nb/n:0;S.tex=E>.1?2:1;$('#tx').value=S.tex;$('#txv').textContent=S.tex;
+const R=[[Math.min(S.iw,S.ih)>=300,'Resolução '+S.iw+'×'+S.ih+' px','Resolução baixa: as bordas podem ficar serrilhadas.'],
+[1,T>.01?'Fundo transparente detectado':'Fundo sólido: pode ser ignorado na prévia',''],
+[u.size<=300,'Poucas cores: bom para bordado','Muitas cores (imagem tipo foto): aumente o número de cores de linha para manter o detalhe.'],
+[sd>=30,'Contraste adequado','Contraste baixo: áreas podem se misturar no bordado.'],
+[E<=.12,'Nível de detalhe adequado','Muitos detalhes finos: o que for menor que cerca de 1 mm se perde.']];
+R.forEach((r,i)=>setTimeout(()=>{const li=document.createElement('li');li.className=r[0]?'ok':'warn';li.innerHTML='<b>'+(r[0]?'✓':'!')+'</b><span>'+(r[0]?r[1]:r[2])+'</span>';$('#checks').appendChild(li);requestAnimationFrame(()=>li.classList.add('in'));
+if(i===R.length-1){$('#anaT').textContent='Análise concluída.';$('#n0').disabled=false}},500+i*450))}
+
+/* 2 - tecidos */
+FAB.forEach((f,i)=>{const b=document.createElement('button');b.className='card';b.innerHTML='<b>'+f.n+'</b><small>'+f.s+'</small>';b.onclick=()=>{document.querySelectorAll('.card').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');S.fab=f;S.sp=f.d;const n=$('#fnote');n.classList.remove('open');setTimeout(()=>{n.innerHTML='<b>'+f.s+'</b><br>'+f.t+'<br><span class="mut">Espaçamento de pontos: '+f.d+' mm</span>';n.classList.add('open')},150);$('#n1').disabled=false};$('#fabs').appendChild(b)});
+
+/* 3 - máquina e tamanho */
+
+function hoopDims(){const m=MAC[$('#mach').value]||MAC[0],cu=+$('#mach').value===MAC.length-1;$('#cust').hidden=!cu;S.hw=cu?Math.max(30,+$('#cw').value||100):m[1];S.hh=cu?Math.max(30,+$('#ch').value||100):m[2]}
+function setup2(){hoopDims();const r=S.iw/S.ih,mx=Math.floor(Math.min(S.hw-10,(S.hh-10)*r)),s=$('#sz');s.max=Math.max(10,mx);s.value=Math.min(+s.value>10&&S.W?S.W:mx,mx);if(S.W>mx||!S.W)s.value=mx;upd()}
+function upd(){hoopDims();const r=S.iw/S.ih,mx=Math.floor(Math.min(S.hw-10,(S.hh-10)*r)),s=$('#sz');s.max=Math.max(10,mx);if(+s.value>mx)s.value=mx;S.W=+s.value;const H=S.W/r;$('#szv').textContent=S.W+' × '+H.toFixed(0)+' mm';$('#hinfo').textContent='Área do aro: '+S.hw+' × '+S.hh+' mm (margem de 5 mm)';
+$('#hoop').style.aspectRatio=S.hw+'/'+S.hh;const i=$('#himg');i.style.width=S.W/S.hw*100+'%';i.style.height=H/S.hh*100+'%'}
+$('#mach').onchange=$('#cw').oninput=$('#ch').oninput=$('#sz').oninput=upd;
+
+/* 4 - geração de pontos */
+let raf=0,tmr=0;
+function gen(){clearTimeout(tmr);$('#stats').textContent='Calculando pontos…';tmr=setTimeout(build,30)}
+function med(d,w,h,r){const src=d.slice(),m=(2*r+1)**2,lv=new Float32Array(m),pi=new Int32Array(m);for(let y=r;y<h-r;y++)for(let x=r;x<w-r;x++){const t=(y*w+x)*4;if(src[t+3]<128)continue;let k=0;for(let yy=-r;yy<=r;yy++)for(let xx=-r;xx<=r;xx++){const p=((y+yy)*w+x+xx)*4,l=.3*src[p]+.59*src[p+1]+.11*src[p+2];let q=k++;while(q>0&&lv[q-1]>l){lv[q]=lv[q-1];pi[q]=pi[q-1];q--}lv[q]=l;pi[q]=p}const o=pi[m>>1];d[t]=src[o];d[t+1]=src[o+1];d[t+2]=src[o+2]}}
+function shrink(img,w,h){let cur=img,cw=S.iw,ch=S.ih;while(cw/2>w||ch/2>h){const nw=Math.max(w,Math.ceil(cw/2)),nh=Math.max(h,Math.ceil(ch/2)),t=document.createElement('canvas');t.width=nw;t.height=nh;const g=t.getContext('2d');g.imageSmoothingQuality='high';g.drawImage(cur,0,0,nw,nh);cur=t;cw=nw;ch=nh}if(cur===img){const t=document.createElement('canvas');t.width=cw;t.height=ch;t.getContext('2d').drawImage(img,0,0);cur=t}return cur}
+function buildPhoto(){const sp=S.sp||S.fab.d,W=S.W,H=W*S.ih/S.iw,ls=S.mix||.8,SL=S.sl||3.4,nc=Math.max(2,Math.round(W/ls)),nr=Math.max(2,Math.round(H/sp)),n=nc*nr,cw=W/nc,rh=H/nr;
+const sm0=shrink(S.img,nc*2,nr*2),sw=sm0.width,sh=sm0.height,sd=sm0.getContext('2d',{willReadFrequently:true}).getImageData(0,0,sw,sh).data,d=new Uint8ClampedArray(n*4);
+for(let cy=0;cy<nr;cy++){const y0=Math.floor(cy*sh/nr),y1=Math.max(y0+1,Math.floor((cy+1)*sh/nr));for(let cx=0;cx<nc;cx++){const x0=Math.floor(cx*sw/nc),x1=Math.max(x0+1,Math.floor((cx+1)*sw/nc));let r=0,g=0,b=0,a=0,m=0;for(let yy=y0;yy<y1&&yy<sh;yy++)for(let xx=x0;xx<x1&&xx<sw;xx++){const p=(yy*sw+xx)*4,al=sd[p+3];r+=sd[p]*al;g+=sd[p+1]*al;b+=sd[p+2]*al;a+=al;m++}const o=(cy*nc+cx)*4;d[o]=a?r/a:0;d[o+1]=a?g/a:0;d[o+2]=a?b/a:0;d[o+3]=m?a/m:0}}
+const lin=new Float32Array(256);for(let i=0;i<256;i++){const v=i/255;lin[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4}
+const fx=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,LB=new Float32Array(n*3);
+for(let i=0;i<n;i++){const p=i*4,r=lin[d[p]],g=lin[d[p+1]],b=lin[d[p+2]],X=(.4124*r+.3576*g+.1805*b)/.95047,Y=.2126*r+.7152*g+.0722*b,Z=(.0193*r+.1192*g+.9505*b)/1.08883,fy=fx(Y);LB[i*3]=116*fy-16;LB[i*3+1]=500*(fx(X)-fy);LB[i*3+2]=200*(fy-fx(Z))}
+const shp=S.sharp==null?.7:S.sharp;if(shp>0){const L0=new Float32Array(n);for(let i=0;i<n;i++)L0[i]=LB[i*3];for(let y=0;y<nr;y++)for(let xx=0;xx<nc;xx++){let t=0,k=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x2=xx+dx,y2=y+dy;if(x2>=0&&x2<nc&&y2>=0&&y2<nr){t+=L0[y2*nc+x2];k++}}const i=y*nc+xx;LB[i*3]=Math.max(0,Math.min(100,L0[i]+shp*(L0[i]-t/k)))}}
+const cn=[0,nc-1,(nr-1)*nc,n-1],ref=[0,1,2].map(k=>cn.reduce((a,i)=>a+LB[i*3+k],0)/4),skip=new Uint8Array(n),idx=[];
+for(let i=0;i<n;i++){const df=(LB[i*3]-ref[0])**2+(LB[i*3+1]-ref[1])**2+(LB[i*3+2]-ref[2])**2;if(d[i*4+3]<128||(S.bg&&df<144))skip[i]=1;else idx.push(i)}
+const K=Math.min(S.k,Math.max(1,idx.length)),pick=m=>{const o=[],t=Math.max(1,idx.length/m|0);for(let j=0;j<idx.length;j+=t)o.push(idx[j]);return o},smp=pick(8000),lb=i=>[LB[i*3],LB[i*3+1],LB[i*3+2]];
+const ce=[];if(smp.length){ce.push(lb(smp[smp.length>>1]));const md=new Float64Array(smp.length).fill(1e18);while(ce.length<K){const q=ce[ce.length-1];let bi=0,bd=-1;smp.forEach((i,k)=>{const v=(LB[i*3]-q[0])**2+(LB[i*3+1]-q[1])**2+(LB[i*3+2]-q[2])**2;if(v<md[k])md[k]=v;if(md[k]>bd){bd=md[k];bi=k}});ce.push(lb(smp[bi]))}}
+const nr2=(L,A,B)=>{let b=0,bd=1e18;for(let j=0;j<ce.length;j++){const q=ce[j],v=(L-q[0])**2+(A-q[1])**2+(B-q[2])**2;if(v<bd){bd=v;b=j}}return b};
+const s4=pick(40000),rg=ce.map(()=>[0,0,0,0]);
+for(let it=0;it<14&&s4.length;it++){const sm=ce.map(()=>[0,0,0,0,0,0,0]);s4.forEach(i=>{const b=nr2(LB[i*3],LB[i*3+1],LB[i*3+2]),s=sm[b];s[0]+=LB[i*3];s[1]+=LB[i*3+1];s[2]+=LB[i*3+2];s[3]++;s[4]+=d[i*4];s[5]+=d[i*4+1];s[6]+=d[i*4+2]});sm.forEach((s,j)=>{if(s[3]){ce[j]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]];rg[j]=[s[4]/s[3],s[5]/s[3],s[6]/s[3],1]}})}
+const err=new Float32Array(n*3),lab=new Int8Array(n).fill(-1),cnt=new Array(ce.length).fill(0),CL=22,wr=1/cw,wb=1/rh,wg=1/Math.hypot(cw,rh),ws=wr+2*wg+wb;
+for(let y=0;y<nr;y++){const rv=y&1,dx=rv?-1:1;for(let k=0;k<nc;k++){const xx=rv?nc-1-k:k,i=y*nc+xx;if(skip[i])continue;
+const L=LB[i*3]+err[i*3],A=LB[i*3+1]+err[i*3+1],B=LB[i*3+2]+err[i*3+2],b=nr2(L,A,B),q=ce[b];lab[i]=b;cnt[b]++;
+const e=[L-q[0],A-q[1],B-q[2]].map(v=>Math.max(-CL,Math.min(CL,v))*(S.str||.75));
+const sp2=(xx2,y2,w)=>{if(xx2<0||xx2>=nc||y2>=nr)return;const j=y2*nc+xx2;if(skip[j]||(LB[i*3]-LB[j*3])**2+(LB[i*3+1]-LB[j*3+1])**2+(LB[i*3+2]-LB[j*3+2])**2>225)return;err[j*3]+=e[0]*w;err[j*3+1]+=e[1]*w;err[j*3+2]+=e[2]*w};
+sp2(xx+dx,y,wr/ws);sp2(xx-dx,y+1,wg/ws);sp2(xx,y+1,wb/ws);sp2(xx+dx,y+1,wg/ws)}}
+const lu=q2=>.3*q2[0]+.59*q2[1]+.11*q2[2],ord=ce.map((_,j)=>j).filter(j=>cnt[j]>0&&rg[j][3]).sort((a,b)=>lu(rg[b])-lu(rg[a])),st=[],cols=[];let lx=0,ly=0,has=false;
+ord.forEach((j,ci)=>{cols.push('#'+rg[j].slice(0,3).map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''));if(has)st.push({x:lx,y:ly,t:2,c:ci});let first=true;
+for(let y=0;y<nr;y++){const rv=y&1,Y=(y+.5-nr/2)*rh,runs=[];let a=-1;for(let xx=0;xx<=nc;xx++){const on=xx<nc&&lab[y*nc+xx]===j;if(on&&a<0)a=xx;if(!on&&a>=0){runs.push([a,xx]);a=-1}}
+if(rv)runs.reverse();
+runs.forEach(r=>{let x0=(r[0]-nc/2)*cw,x1=(r[1]-nc/2)*cw;if(rv)[x0,x1]=[x1,x0];const m=Math.max(1,Math.ceil(Math.abs(x1-x0)/SL));
+for(let q=0;q<=m;q++){const X=x0+(x1-x0)*q/m;let t=0;if(q===0){const dd=has?Math.hypot(X-lx,Y-ly):0;t=(!has||first||dd>2)?1:0;has=true;first=false}st.push({x:X,y:Y,t,c:ci});lx=X;ly=Y}})}});
+if(S.edge!==false&&ord.length){const sv=[S.k,S.auto,S.ovl];S.k=8;S.auto=true;S.ovl=true;S.ovRes=null;S.ovlLum=ord.reduce((a,j)=>a+lu(rg[j]),0)/ord.length;try{build()}finally{S.k=sv[0];S.auto=sv[1];S.ovl=sv[2]}
+const r=S.ovRes;if(r&&r.st.length>1){const off=cols.length;r.cols.forEach(c=>cols.push(c));st.push({x:lx,y:ly,t:2,c:off});r.st.forEach(p=>st.push({x:p.x,y:p.y,t:p.t,c:p.c+off}))}}
+S.st=st;S.cols=cols;S.dim=[W,H];S.used='foto';draw()}
+function build(){cancelAnimationFrame(raf);if(!S.ovl&&(S.mode==='foto'||(S.mode==='auto'&&S.uniq>350&&S.bgFrac<.3)))return buildPhoto();S.used='grafico';const sp=S.sp||S.fab.d,W=S.W,H=W*S.ih/S.iw,cell=Math.max(S.prec,Math.max(W,H)/2000),gw=Math.max(2,Math.round(W/cell)),gh=Math.max(2,Math.round(H/cell)),n=gw*gh,SL=S.sl||3.4;
+const c=document.createElement('canvas');c.width=gw;c.height=gh;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(shrink(S.img,gw*2,gh*2),0,0,gw,gh);const d=x.getImageData(0,0,gw,gh).data;if(S.tex>0)med(d,gw,gh,Math.min(S.tex,gw*gh>1.5e6?1:2));
+const lin=new Float32Array(256);for(let i=0;i<256;i++){const v=i/255;lin[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4}
+const fx=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,LB=new Float32Array(n*3);
+for(let i=0;i<n;i++){const p=i*4,r=lin[d[p]],g=lin[d[p+1]],b=lin[d[p+2]],X=(.4124*r+.3576*g+.1805*b)/.95047,Y=.2126*r+.7152*g+.0722*b,Z=(.0193*r+.1192*g+.9505*b)/1.08883,fy=fx(Y);LB[i*3]=116*fy-16;LB[i*3+1]=500*(fx(X)-fy);LB[i*3+2]=200*(fy-fx(Z))}
+const cn=[0,gw-1,(gh-1)*gw,n-1],ref=[0,1,2].map(k=>cn.reduce((a,i)=>a+LB[i*3+k],0)/4),idx=[];
+for(let i=0;i<n;i++){const df=(LB[i*3]-ref[0])**2+(LB[i*3+1]-ref[1])**2+(LB[i*3+2]-ref[2])**2;if(!(d[i*4+3]<128||(S.bg&&df<144)))idx.push(i)}
+const fq=(i,j)=>(LB[i*3]-LB[j*3])**2+(LB[i*3+1]-LB[j*3+1])**2+(LB[i*3+2]-LB[j*3+2])**2,flat=i=>!((i%gw<gw-1&&fq(i,i+1)>36)||(i+gw<n&&fq(i,i+gw)>36)),fl=idx.filter(flat),pool=fl.length>idx.length*.05?fl:idx;
+const K=Math.min(S.k,Math.max(1,idx.length)),sub=(m)=>{const o=[],t=Math.max(1,pool.length/m|0);for(let j=0;j<pool.length;j+=t)o.push(pool[j]);return o},smp=sub(8000),lb=i=>[LB[i*3],LB[i*3+1],LB[i*3+2]];
+let ce=[];if(smp.length){ce.push(lb(smp[smp.length>>1]));const md=new Float64Array(smp.length).fill(1e18);while(ce.length<K){const q=ce[ce.length-1];let bi=0,bd=-1,ov=0;smp.forEach((i,k)=>{const v=(LB[i*3]-q[0])**2+(LB[i*3+1]-q[1])**2+(LB[i*3+2]-q[2])**2;if(v<md[k])md[k]=v;if(md[k]>40)ov++;if(md[k]>bd){bd=md[k];bi=k}});if(S.auto&&ov<smp.length*.006)break;ce.push(lb(smp[bi]))}}
+const near=(i,C)=>{const L=LB[i*3],A=LB[i*3+1],B=LB[i*3+2];let b=0,bd=1e18;for(let j=0;j<C.length;j++){const q=C[j],v=(L-q[0])**2+(A-q[1])**2+(B-q[2])**2;if(v<bd){bd=v;b=j}}return b};
+const s4=sub(40000);for(let it=0;it<14&&s4.length;it++){const sm=ce.map(()=>[0,0,0,0]);s4.forEach(i=>{const b=near(i,ce);sm[b][0]+=LB[i*3];sm[b][1]+=LB[i*3+1];sm[b][2]+=LB[i*3+2];sm[b][3]++});sm.forEach((s,j)=>{if(s[3])ce[j]=[s[0]/s[3],s[1]/s[3],s[2]/s[3]]})}
+const tq=new Uint8Array(n).fill(255),dvs=ce.map(q=>[q[0]-ref[0],q[1]-ref[1],q[2]-ref[2]]),l2s=dvs.map(v=>v[0]**2+v[1]**2+v[2]**2+1e-9);
+const nearB=i=>{const pl=LB[i*3]-ref[0],pa=LB[i*3+1]-ref[1],pb=LB[i*3+2]-ref[2];let b=0,bs=1e18,bt=1;for(let j=0;j<ce.length;j++){const v=dvs[j];let t=(pl*v[0]+pa*v[1]+pb*v[2])/l2s[j];t=t<0?0:t>1?1:t;const r0=pl-t*v[0],r1=pa-t*v[1],r2=pb-t*v[2],q=ce[j],dd=(LB[i*3]-q[0])**2+(LB[i*3+1]-q[1])**2+(LB[i*3+2]-q[2])**2,sc=r0*r0+r1*r1+r2*r2+.25*dd;if(sc<bs){bs=sc;b=j;bt=t}}tq[i]=bt*255;return bt<.45?-1:b};
+let lab=new Int8Array(n).fill(-1);idx.forEach(i=>{lab[i]=S.bg?nearB(i):near(i,ce)});
+let cnt=new Array(ce.length).fill(0);idx.forEach(i=>{if(lab[i]>=0)cnt[lab[i]]++});
+const keep=ce.map((_,j)=>j).filter(j=>cnt[j]>n*.00003);
+if(keep.length&&keep.length<ce.length){const C2=keep.map(j=>ce[j]);idx.forEach(i=>{if(lab[i]>=0&&cnt[lab[i]]<=n*.00003)lab[i]=keep[near(i,C2)]})}
+if(S.smooth){const l2=lab.slice(),q=new Uint8Array(64),NB=[-gw-1,-gw,-gw+1,-1,1,gw-1,gw,gw+1];for(let y=1;y<gh-1;y++)for(let xx=1;xx<gw-1;xx++){const i=y*gw+xx,a=lab[i];if(a<0)continue;q.fill(0);let bb=-1,bn=0;for(let o=0;o<8;o++){const v=lab[i+NB[o]];if(v<0)continue;if(++q[v]>bn){bn=q[v];bb=v}}if(bb!==a&&bn>=6)l2[i]=bb}lab=l2}
+const NC=ce.length;cnt=new Array(NC).fill(0);const sm=new Float64Array(NC*3),s9=new Float64Array(NC*3),s7=new Float64Array(NC*3),c9=new Array(NC).fill(0),c7=new Array(NC).fill(0),bx=new Array(NC).fill(0).map(()=>[1e9,-1,1e9,-1]);
+for(let y=0;y<gh;y++)for(let xx=0;xx<gw;xx++){const i=y*gw+xx,a=lab[i];if(a<0)continue;cnt[a]++;const p=i*4;sm[a*3]+=d[p];sm[a*3+1]+=d[p+1];sm[a*3+2]+=d[p+2];if(tq[i]>=230){c9[a]++;s9[a*3]+=d[p];s9[a*3+1]+=d[p+1];s9[a*3+2]+=d[p+2]}if(tq[i]>=180){c7[a]++;s7[a*3]+=d[p];s7[a*3+1]+=d[p+1];s7[a*3+2]+=d[p+2]}const b=bx[a];if(xx<b[0])b[0]=xx;if(xx>b[1])b[1]=xx;if(y<b[2])b[2]=y;if(y>b[3])b[3]=y}
+const rgb=j=>S.bg&&c9[j]>=3?[s9[j*3]/c9[j],s9[j*3+1]/c9[j],s9[j*3+2]/c9[j]]:(S.bg&&c7[j]>0?[s7[j*3]/c7[j],s7[j*3+1]/c7[j],s7[j*3+2]/c7[j]]:[sm[j*3]/cnt[j],sm[j*3+1]/cnt[j],sm[j*3+2]/cnt[j]]),lu=q2=>.3*q2[0]+.59*q2[1]+.11*q2[2],ord=ce.map((_,j)=>j).filter(j=>cnt[j]>0&&(!S.ovl||lu(rgb(j))<S.ovlLum)).sort((a,b)=>lu(rgb(b))-lu(rgb(a)));
+const cid=new Int32Array(n).fill(-1),comps=[],stk=new Int32Array(n);
+for(let i0=0;i0<n;i0++){if(lab[i0]<0||cid[i0]>=0)continue;const id=comps.length,j=lab[i0];let sp0=0,m=0,sx=0,sy=0,sxx=0,syy=0,sxy=0,x0=1e9,x1=-1,y0=1e9,y1=-1;stk[sp0++]=i0;cid[i0]=id;
+while(sp0){const i=stk[--sp0],y=(i/gw)|0,x=i-y*gw;m++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+if(x>0&&cid[i-1]<0&&lab[i-1]===j){cid[i-1]=id;stk[sp0++]=i-1}if(x<gw-1&&cid[i+1]<0&&lab[i+1]===j){cid[i+1]=id;stk[sp0++]=i+1}if(y>0&&cid[i-gw]<0&&lab[i-gw]===j){cid[i-gw]=id;stk[sp0++]=i-gw}if(y<gh-1&&cid[i+gw]<0&&lab[i+gw]===j){cid[i+gw]=id;stk[sp0++]=i+gw}}
+const cx=sx/m,cy=sy/m,a=sxx/m-cx*cx,b=syy/m-cy*cy,c=sxy/m-cx*cy,rt=Math.sqrt((a-b)*(a-b)/4+c*c),l1=(a+b)/2+rt,l2=Math.max(1e-9,(a+b)/2-rt),len=4*Math.sqrt(l1)*cell,ar=m*cell*cell;
+comps.push({id,j,m,ar,cx:(cx-gw/2)*cell,cy:(cy-gh/2)*cell,th:.5*Math.atan2(2*c,a-b)*180/Math.PI,ecc:Math.sqrt(l1/l2),wd:ar/Math.max(len,1e-6),bb:[x0,x1,y0,y1]})}
+const st=[],cols=[],ANG=[45,135,15,105,75,165,0,90,30,120,60,150];let lx=0,ly=0,has=false;
+const pt=(xx,yy,t,ci)=>{st.push({x:xx,y:yy,t,c:ci});lx=xx;ly=yy};
+function fill(cp,ci,ang,spc,minL,pc,stag,Lm){const b=cp.bb,R=Math.hypot(Math.max(Math.abs(b[0]-gw/2),Math.abs(b[1]+1-gw/2)),Math.max(Math.abs(b[2]-gh/2),Math.abs(b[3]+1-gh/2)))*cell+1,a=ang*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a),vx=-uy,vy=ux;let r=0,first=true;
+for(let t=-R;t<=R;t+=spc,r++){const runs=[];let s0=null;
+for(let s=-R;s<=R;s+=cell){const gx=Math.floor((s*ux+t*vx)/cell+gw/2),gy=Math.floor((s*uy+t*vy)/cell+gh/2),on=gx>=0&&gy>=0&&gx<gw&&gy<gh&&cid[gy*gw+gx]===cp.id;if(on&&s0===null)s0=s;if(!on&&s0!==null){if(s-s0>=minL)runs.push([s0-pc,s+pc]);s0=null}}
+if(r&1){runs.reverse();runs.forEach(u=>u.reverse())}
+runs.forEach(u=>{const sa=u[0],sb=u[1],lo=Math.min(sa,sb),hi=Math.max(sa,sb),ph=stag?((r*.382)%1)*Lm:0,inner=[];
+for(let k=Math.ceil((lo+.3-ph)/Lm);;k++){const s=k*Lm+ph;if(s>=hi-.3)break;if(s>lo+.3)inner.push(s)}
+if(sb<sa)inner.reverse();[sa,...inner,sb].forEach((s,i2)=>{const X=s*ux+t*vx,Y=s*uy+t*vy;if(i2===0){const dd=has?Math.hypot(X-lx,Y-ly):0;pt(X,Y,(!has||first||dd>2)?1:0,ci);has=true;first=false}else pt(X,Y,0,ci)})})}}
+
+const W1=gw+1,h1=new Int32Array(W1*(gh+1)).fill(-1),h2=new Int32Array(W1*(gh+1)).fill(-1);
+function dp(P,eps){const m=P.length;if(m<3)return P;const kp=new Uint8Array(m);kp[0]=kp[m-1]=1;const sk=[[0,m-1]];while(sk.length){const[a,b]=sk.pop(),ax=P[a][0],ay=P[a][1],dx=P[b][0]-ax,dy=P[b][1]-ay,L=Math.hypot(dx,dy);let mx=0,mi=-1;for(let i=a+1;i<b;i++){const e=L<1e-9?Math.hypot(P[i][0]-ax,P[i][1]-ay):Math.abs((P[i][0]-ax)*dy-(P[i][1]-ay)*dx)/L;if(e>mx){mx=e;mi=i}}if(mx>eps&&mi>0){kp[mi]=1;sk.push([a,mi],[mi,b])}}return P.filter((_,i)=>kp[i])}
+function outline(j,ci){const es=[],ee=[],b=bx[j],ad=(a,c)=>{const k=es.length;es.push(a);ee.push(c);if(h1[a]<0)h1[a]=k;else h2[a]=k};
+for(let y=b[2];y<=b[3];y++)for(let xx=b[0];xx<=b[1];xx++){if(lab[y*gw+xx]!==j)continue;
+if(y===0||lab[(y-1)*gw+xx]!==j)ad(y*W1+xx,y*W1+xx+1);if(xx===gw-1||lab[y*gw+xx+1]!==j)ad(y*W1+xx+1,(y+1)*W1+xx+1);
+if(y===gh-1||lab[(y+1)*gw+xx]!==j)ad((y+1)*W1+xx+1,(y+1)*W1+xx);if(xx===0||lab[y*gw+xx-1]!==j)ad((y+1)*W1+xx,y*W1+xx)}
+const used=new Uint8Array(es.length),loops=[];
+for(let e0=0;e0<es.length;e0++){if(used[e0])continue;const P=[];let e=e0;for(;;){used[e]=1;const v=es[e];P.push([v%W1,(v/W1)|0]);const nv=ee[e],c1=h1[nv],c2=h2[nv],nx=(c1>=0&&!used[c1])?c1:((c2>=0&&!used[c2])?c2:-1);if(nx<0)break;e=nx}
+P.push(P[0]);let mi=0,md=0;P.forEach((q,i)=>{const dd=Math.hypot(q[0]-P[0][0],q[1]-P[0][1]);if(dd>md){md=dd;mi=i}});
+const Q=mi>0&&mi<P.length-1?dp(P.slice(0,mi+1),.7).concat(dp(P.slice(mi),.7).slice(1)):P;loops.push(Q)}
+es.forEach(a=>{h1[a]=-1;h2[a]=-1});
+loops.forEach(Q=>{const M=Q.map(q=>[(q[0]-gw/2)*cell,(q[1]-gh/2)*cell]);let per=0;for(let i=1;i<M.length;i++)per+=Math.hypot(M[i][0]-M[i-1][0],M[i][1]-M[i-1][1]);if(per<(S.ovl?3:1.2))return;
+M.forEach((p,i)=>{if(i===0){const dd=has?Math.hypot(p[0]-lx,p[1]-ly):0;pt(p[0],p[1],(!has||dd>2)?1:0,ci);has=true;return}
+const a=M[i-1],L=Math.hypot(p[0]-a[0],p[1]-a[1]),m=Math.max(1,Math.ceil(L/2.2));for(let q=1;q<=m;q++)pt(a[0]+(p[0]-a[0])*q/m,a[1]+(p[1]-a[1])*q/m,0,ci)})})}
+ord.forEach((j,ci)=>{cols.push('#'+rgb(j).map(v=>Math.round(v).toString(16).padStart(2,'0')).join(''));if(has)st.push({x:lx,y:ly,t:2,c:ci});
+let L=S.ovl?[]:comps.filter(c=>c.j===j&&c.ar>=.25);const ordc=[];let px=lx,py=ly;
+if(L.length>1500)ordc.push(...L);else while(L.length){let bi=0,bd=1e18;L.forEach((c,k)=>{const v=(c.cx-px)**2+(c.cy-py)**2;if(v<bd){bd=v;bi=k}});const c=L.splice(bi,1)[0];ordc.push(c);px=c.cx;py=c.cy}
+ordc.forEach((c,k)=>{let ang=ANG[(ci+k)%12],stag=true;if(c.ecc>2.2){if(c.wd<3.5){ang=c.th+90;stag=false}else ang=c.th+70}
+if(c.ar>12)fill(c,ci,ang+90,2.4,1.5,0,false,3.5);fill(c,ci,ang,sp,Math.min(.3,cell*2),.12,stag,SL)});
+if(S.outline||S.ovl)outline(j,ci)});
+if(S.ovl){S.ovRes={st,cols};return}S.st=st;S.cols=cols;S.dim=[W,H];draw()}
+function draw(){cancelAnimationFrame(raf);const st=S.st;if(st.length<2){$('#stats').textContent='Nenhum ponto gerado. Tente desativar "Ignorar fundo".';$('#n3').disabled=true;return}
+const cv=$('#cv'),dp=Math.min(devicePixelRatio||1,2);cv.style.width=S.zoom*100+'%';const cw=cv.clientWidth||340,sc=cw/S.hw;cv.width=cw*dp;cv.height=S.hh*sc*dp;cv.style.height=S.hh*sc+'px';
+const g=cv.getContext('2d');g.setTransform(dp*sc,0,0,dp*sc,0,0);g.fillStyle=$('#fc').value;g.fillRect(0,0,S.hw,S.hh);g.strokeStyle='rgba(120,120,120,.6)';g.setLineDash([2,2]);g.lineWidth=.4;g.strokeRect(5,5,S.hw-10,S.hh-10);g.setLineDash([]);
+g.translate(S.hw/2,S.hh/2);g.lineWidth=Math.max(.25,Math.min(.5,(S.sp||.4)*1.12));g.lineCap='round';
+const N=st.length,per=Math.max(1,Math.ceil(N/110));let i=1;$('#n3').disabled=true;
+const real=st.filter(s=>s.t==0).length,mins=Math.round(real/650+S.cols.length);
+$('#stats').innerHTML='<span>'+real.toLocaleString('pt-BR')+' pontos</span><span>'+S.cols.length+' cores</span><span>modo '+(S.used==='foto'?'foto':'gráfico')+'</span><span>'+S.dim[0].toFixed(0)+' × '+S.dim[1].toFixed(0)+' mm</span><span>≈ '+mins+' min</span>'+S.cols.map(c=>'<span><i class="sw" style="background:'+c+'"></i></span>').join('');
+(function step(){const e=Math.min(N,i+per);let cc=-1;g.beginPath();for(;i<e;i++){const s=st[i],p=st[i-1];if(s.t==0){if(s.c!==cc){g.stroke();g.beginPath();g.strokeStyle=S.cols[s.c];cc=s.c}g.moveTo(p.x,p.y);g.lineTo(s.x,s.y)}}g.stroke();
+if(i<N)raf=requestAnimationFrame(step);else $('#n3').disabled=false})()}
+$('#k').oninput=e=>{S.k=+e.target.value;$('#kv').textContent=S.k;gen()};
+$('#nobg').onchange=e=>{S.bg=e.target.checked;gen()};
+$('#fc').oninput=()=>draw();
+$('#sl').oninput=e=>{S.sl=e.target.value/10;$('#slv').textContent=S.sl.toFixed(1);gen()};
+$('#aut').onchange=e=>{S.auto=e.target.checked;gen()};$('#out').onchange=e=>{S.outline=e.target.checked;gen()};
+$('#md').onchange=e=>{S.mode=e.target.value;gen()};$('#mx').onchange=e=>{S.mix=+e.target.value;gen()};
+$('#tx').oninput=e=>{S.tex=+e.target.value;$('#txv').textContent=S.tex;gen()};
+$('#th').onchange=e=>{const v=+e.target.value,P=[[S.fab.d,'.5'],[.3,'.4'],[.25,'.3']][v];S.sp=P[0];S.mix=+P[1];$('#sp').value=Math.round(S.sp*100);$('#spv').textContent=S.sp.toFixed(2);$('#mx').value=P[1];gen()};
+$('#shp').oninput=e=>{S.sharp=e.target.value/10;$('#shpv').textContent=S.sharp.toFixed(1);gen()};
+$('#edg').onchange=e=>{S.edge=e.target.checked;gen()};
+$('#smo').onchange=e=>{S.smooth=e.target.checked;gen()};
+$('#pr').onchange=e=>{S.prec=+e.target.value;gen()};
+$('#sp').oninput=e=>{S.sp=e.target.value/100;$('#spv').textContent=S.sp.toFixed(2);gen()};
+$('#zm').oninput=e=>{S.zoom=+e.target.value;$('#zmv').textContent=S.zoom;draw()};$('#replay').onclick=draw;
+addEventListener('resize',()=>{if(cur===3&&S.st.length)draw()});
+
+/* 5 - saída */
+function sum(){const real=S.st.filter(s=>s.t==0).length;$('#sum').innerHTML=[['Tecido',S.fab.n],['Estabilizador',S.fab.s],['Máquina',MAC[$('#mach').value][0]+' ('+S.hw+'×'+S.hh+' mm)'],['Tamanho',S.dim[0].toFixed(0)+' × '+S.dim[1].toFixed(0)+' mm'],['Pontos / cores',real.toLocaleString('pt-BR')+' / '+S.cols.length],['Formato','DST']].map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('');$('#msg').classList.remove('in');$('#job').classList.remove('open')}
+function say(t){const m=$('#msg');m.classList.remove('in');setTimeout(()=>{m.textContent=t;m.classList.add('in')},200)}
+function dst(){const D=[],r=v=>Math.round(v*10),pts=S.st.map(s=>({x:r(s.x),y:-r(s.y),t:s.t}));
+const dg=v=>{const a=[];for(let i=0;i<5;i++){const m=((v%3)+3)%3,q=m==2?-1:m;a.push(q);v=(v-q)/3}return a};
+const rec=(dx,dy,t)=>{const X=dg(dx),Y=dg(dy);let b0=0,b1=0,b2=3;
+const f=(a,i,p,m,hi,lo)=>{if(a[i]==1)hi[0]|=p;else if(a[i]==-1)hi[0]|=m};
+const o=[0,0,3],sf=(arr,i,pl,mi,k)=>{if(arr[i]==1)o[k]|=pl;else if(arr[i]==-1)o[k]|=mi};
+sf(Y,0,1,2,0);sf(Y,2,4,8,0);sf(X,2,32,16,0);sf(X,0,128,64,0);sf(Y,1,1,2,1);sf(Y,3,4,8,1);sf(X,3,32,16,1);sf(X,1,128,64,1);sf(Y,4,4,8,2);sf(X,4,32,16,2);
+if(t==1)o[2]|=0x80;if(t==2)o[2]|=0xC0;D.push(o[0],o[1],o[2])};
+let px=0,py=0,n=0,mnx=0,mxx=0,mny=0,mxy=0,cc=1,st0=false,pend=false;
+const lock=()=>{rec(3,0,0);rec(-3,0,0);n+=2};
+pts.forEach(p=>{if(p.t==2){if(st0)lock();rec(0,0,2);cc++;n++;pend=true;return}
+let dx=p.x-px,dy=p.y-py;const d=Math.hypot(dx,dy);
+if(p.t==1){const lg=d>30;if(lg&&st0&&!pend)lock();
+if(lg){const m=Math.max(3,Math.ceil(d/110));let ax=0,ay=0;for(let k=1;k<=m;k++){const tx=Math.round(dx*k/m),ty=Math.round(dy*k/m);rec(tx-ax,ty-ay,1);n++;ax=tx;ay=ty}}else{rec(dx,dy,1);n++}
+px=p.x;py=p.y;if(lg||pend||!st0){lock();pend=false}st0=true}
+else{if(d<2)return;while(Math.abs(dx)>121||Math.abs(dy)>121){const sx=Math.max(-121,Math.min(121,dx)),sy=Math.max(-121,Math.min(121,dy));rec(sx,sy,1);n++;dx-=sx;dy-=sy;px+=sx;py+=sy}
+rec(dx,dy,0);n++;px=p.x;py=p.y;st0=true}
+mnx=Math.min(mnx,px);mxx=Math.max(mxx,px);mny=Math.min(mny,py);mxy=Math.max(mxy,py)});
+D.push(0,0,0xF3);
+const h=('LA:'+'BORDADO'.padEnd(16)+'\rST:'+String(n).padStart(7)+'\rCO:'+String(cc-1).padStart(3)+'\r+X:'+String(mxx).padStart(5)+'\r-X:'+String(-mnx).padStart(5)+'\r+Y:'+String(mxy).padStart(5)+'\r-Y:'+String(-mny).padStart(5)+'\rAX:+    0\rAY:+    0\rMX:+    0\rMY:+    0\rPD:******\r').padEnd(511,' ')+'\x1a';
+const hb=new Uint8Array(512);for(let i=0;i<512;i++)hb[i]=h.charCodeAt(i)&255;return new Blob([hb,new Uint8Array(D)],{type:'application/octet-stream'})}
+function dl(b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='bordado.dst';document.body.appendChild(a);a.click();a.remove()}
+$('#usb').onclick=async()=>{const b=dst();if(window.showDirectoryPicker){try{const h=await showDirectoryPicker({mode:'readwrite'}),f=await h.getFileHandle('bordado.dst',{create:true}),w=await f.createWritable();await w.write(b);await w.close();say('Arquivo bordado.dst salvo na pasta escolhida. Ejete o pendrive com segurança.');return}catch(e){if(e.name==='AbortError'){say('Envio cancelado.');return}}}
+dl(b);say('Arquivo bordado.dst baixado. Copie para a raiz do pendrive.')};
+$('#prod').onclick=()=>{const real=S.st.filter(s=>s.t==0).length,mins=Math.round(real/650+S.cols.length);
+$('#job').innerHTML='<h2>Ficha de produção</h2><ol><li>Prenda o tecido ('+S.fab.n+') com '+S.fab.s.toLowerCase()+'.</li><li>Carregue o arquivo bordado.dst na máquina (pendrive ou cabo).</li><li>Troque as linhas nesta ordem:<br>'+S.cols.map((c,i)=>'<span class="mut">'+(i+1)+'.</span> <i class="sw" style="background:'+c+'"></i>'+c+'  ').join('')+'</li><li>Tempo estimado: cerca de '+mins+' min.</li></ol><p class="mut">O navegador não controla a máquina diretamente: o arquivo precisa ser carregado nela.</p>';
+$('#job').classList.add('open');dl(dst());say('Arquivo gerado e ficha de produção pronta.')};
+
+/* ===== PAINEL (dashboard) — a ferramenta "Criar" acima não foi alterada, só ligada ao painel ===== */
+const SUPORTE_EMAIL='';/* coloque aqui o e-mail de suporte para o formulário abrir o e-mail */
+const NOME_APP='Bordado';
+$('#d-brand').textContent=NOME_APP;
+let projects=[],curId=null,keepId=null,pendName='',isAdmin=false;
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtD=t=>new Date(t).toLocaleDateString('pt-BR'),fmtN=n=>Number(n||0).toLocaleString('pt-BR');
+let tt=0;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('in');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('in'),2800)}
+/* armazenamento */
+const DB={db:null,mem:{projects:new Map(),files:new Map(),kv:new Map()},
+async open(){try{await new Promise((res,rej)=>{const r=indexedDB.open('bordado-saas',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('projects',{keyPath:'id'});d.createObjectStore('files',{keyPath:'id'});d.createObjectStore('kv',{keyPath:'k'})};r.onsuccess=()=>{DB.db=r.result;res()};r.onerror=()=>rej(r.error)})}catch(e){DB.db=null}},
+rq(st,mode,fn){return new Promise((res,rej)=>{const t=DB.db.transaction(st,mode),r=fn(t.objectStore(st));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})},
+async all(st){return DB.db?DB.rq(st,'readonly',s=>s.getAll()):[...DB.mem[st].values()]},
+async get(st,k){return DB.db?DB.rq(st,'readonly',s=>s.get(k)):DB.mem[st].get(k)},
+async put(st,o){if(DB.db)return DB.rq(st,'readwrite',s=>s.put(o));DB.mem[st].set(o.id||o.k,o)},
+async del(st,k){if(DB.db)return DB.rq(st,'readwrite',s=>s.delete(k));DB.mem[st].delete(k)}};
+/* diálogo simples */
+function ask(o){return new Promise(res=>{const d=$('#dlg');if(typeof d.showModal!=='function'){res(o.input?prompt(o.title,o.value||''):(confirm(o.title+' '+(o.text||''))||null));return}
+$('#dlg-t').textContent=o.title;$('#dlg-p').textContent=o.text||'';const i=$('#dlg-i');i.hidden=!o.input;i.value=o.value||'';$('#dlg-ok').textContent=o.ok||'Confirmar';
+const fin=v=>{try{d.close()}catch(e){}res(v)};$('#dlg-ok').onclick=()=>fin(o.input?(i.value.trim()||null):true);$('#dlg-no').onclick=()=>fin(null);d.oncancel=()=>res(null);d.showModal();if(o.input)i.focus()})}
+/* navegação */
+const VIEWS=['inicio','criar','projetos','maquina','ajuda','assinantes'];let curV=null;
+function nav(v){if(!VIEWS.includes(v)||(v==='assinantes'&&!isAdmin))v='inicio';if(v===curV)return;const o=curV?$('#v-'+curV):null,n=$('#v-'+v);
+const show=()=>{n.classList.add('show');void n.offsetWidth;n.classList.add('in');curV=v;scrollTo({top:0});if(v==='criar'&&cur===3&&S.st&&S.st.length>1)setTimeout(draw,60)};
+document.querySelectorAll('.d-nav button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v));
+if(o){o.classList.remove('in');setTimeout(()=>{o.classList.remove('show');show()},200)}else show();
+try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v)}catch(e){}
+if(v==='projetos')renderProjects();if(v==='inicio')renderHome();if(v==='maquina')renderMachines();if(v==='assinantes')renderAssinantes()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nav]');if(b&&!b.closest('.d-nav'))nav(b.dataset.nav)});
+document.querySelectorAll('.d-nav button').forEach(b=>b.onclick=()=>nav(b.dataset.nav));
+addEventListener('hashchange',()=>nav(location.hash.slice(1)));
+/* criar: ligações com o painel */
+function resetCreate(){clearTimeout(tmr);cancelAnimationFrame(raf);S.img=null;S.file=null;S.st=[];S.cols=[];S.fab=null;S.uniq=0;S.bgFrac=0;curId=null;keepId=null;pendName='';
+const t=$('#thumb');t.classList.remove('in');t.hidden=true;$('#ana').hidden=true;$('#checks').innerHTML='';$('#n0').disabled=true;$('#n1').disabled=true;
+document.querySelectorAll('#fabs .card').forEach(x=>x.classList.remove('sel'));$('#fnote').classList.remove('open');$('#file').value='';$('#pname').value='';$('#msg').classList.remove('in');$('#job').classList.remove('open');$('#goproj').hidden=true;
+P.forEach(p=>p.classList.remove('show','in'));P[0].classList.add('show');void P[0].offsetWidth;P[0].classList.add('in');cur=0;$('#bar').style.width='20%';[...$('#lbl').children].forEach((e,i)=>e.classList.toggle('on',i===0))}
+const _load=load;load=function(f){S.file=f;if(keepId){curId=keepId;keepId=null}else{curId=null;pendName=''}_load(f)};
+const _sum=sum;sum=function(){_sum();if(!$('#pname').value)$('#pname').value=pendName||defName();$('#goproj').hidden=!curId};
+function defName(){return S.file&&S.file.name?S.file.name.replace(/\.[^.]+$/,'').slice(0,60):'Meu bordado'}
+$('#sc-new').onclick=()=>{resetCreate();nav('criar')};$('#p-new').onclick=$('#p-new2').onclick=()=>{resetCreate();nav('criar')};
+$('#goproj').onclick=()=>nav('projetos');
+async function saveProject(silent){if(!S.st||S.st.length<2)return;const name=$('#pname').value.trim()||defName();$('#pname').value=name;
+const id=curId||('p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)),cv=$('#cv'),w=360,h=Math.max(1,Math.round((cv.height||1)*w/(cv.width||1))),sc=document.createElement('canvas');sc.width=w;sc.height=h;
+let thumb='';try{sc.getContext('2d').drawImage(cv,0,0,w,h);thumb=sc.toDataURL('image/jpeg',.82)}catch(e){}
+const old=projects.find(p=>p.id===id),real=S.st.filter(s=>s.t==0).length,mc=MAC[$('#mach').value];
+const meta={id,name,created:old?old.created:Date.now(),updated:Date.now(),thumb,w:S.dim[0],h:S.dim[1],stitches:real,colors:S.cols.length,fabric:S.fab?S.fab.n:'',machine:mc?mc[0]:'',style:S.used};
+try{await DB.put('projects',meta);await DB.put('files',{id,dst:dst(),img:S.file||null,imgName:S.file?S.file.name:''})}catch(e){toast('Não foi possível salvar o projeto.');return}
+curId=id;const i=projects.findIndex(p=>p.id===id);if(i>=0)projects[i]=meta;else projects.unshift(meta);
+if(!silent)say('Projeto salvo em Meus projetos.');$('#goproj').hidden=false;renderHome();renderProjects()}
+$('#savep').onclick=()=>saveProject(false);
+{const u0=$('#usb').onclick,p0=$('#prod').onclick;$('#usb').onclick=async()=>{await u0();if(!curId)saveProject(true)};$('#prod').onclick=()=>{p0();if(!curId)saveProject(true)}}
+function dlNamed(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=(name.replace(/[^\w\-]+/g,'_').slice(0,40)||'bordado')+'.dst';document.body.appendChild(a);a.click();a.remove()}
+/* início */
+const TIPS=['Faça sempre um teste num retalho do mesmo tecido antes do bordado final.','Imagens com fundo liso e poucas cores dão o bordado mais nítido.','Em tecidos que esticam, como malha, use estabilizador que fica na peça.','Fio mais fino mostra mais detalhes, mas exige agulha e estabilizador adequados.','Salve o projeto com um nome claro para achar depois em Meus projetos.','Cadastre sua máquina para o tamanho do aro já vir certo.'];
+function renderHome(){$('#st-p').textContent=projects.length;$('#st-m').textContent=userMachines.length;$('#st-s').textContent=fmtN(projects.reduce((a,p)=>a+(p.stitches||0),0));
+$('#d-tip').textContent=TIPS[new Date().getDate()%TIPS.length];const r=projects.slice().sort((a,b)=>b.updated-a.updated).slice(0,4);$('#d-recent-empty').hidden=r.length>0;$('#d-recent').innerHTML=r.map(pcard).join('')}
+/* projetos */
+function pcard(p){return '<article class="d-pc" data-id="'+esc(p.id)+'">'+(p.thumb?'<img src="'+p.thumb+'" alt="Prévia de '+esc(p.name)+'">':'<img alt="">')+'<div class="d-pb"><h3>'+esc(p.name)+'</h3><p>'+fmtD(p.updated)+' · '+Math.round(p.w)+'×'+Math.round(p.h)+' mm</p><p>'+fmtN(p.stitches)+' pontos · '+p.colors+' cores</p><p>'+esc(p.fabric)+(p.machine?' · '+esc(p.machine):'')+'</p><div class="d-act"><button data-a="dl">Baixar</button><button class="sec" data-a="open">Abrir</button><button class="sec" data-a="ren">Renomear</button><button class="sec" data-a="del">Excluir</button></div></div></article>'}
+function renderProjects(){const q=$('#d-q').value.toLowerCase(),l=projects.filter(p=>p.name.toLowerCase().includes(q));l.sort($('#d-so').value==='nome'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>b.updated-a.updated);
+$('#d-empty').hidden=projects.length>0;$('#d-plist').innerHTML=l.map(pcard).join('')}
+$('#d-q').oninput=$('#d-so').onchange=renderProjects;
+document.addEventListener('click',async e=>{const b=e.target.closest('.d-pc .d-act button');if(!b)return;const id=b.closest('.d-pc').dataset.id,p=projects.find(x=>x.id===id);if(!p)return;const a=b.dataset.a;
+if(a==='dl'){const f=await DB.get('files',id);if(f&&f.dst)dlNamed(f.dst,p.name);else toast('Arquivo não encontrado.')}
+else if(a==='open'){const f=await DB.get('files',id);if(!f||!f.img){toast('A imagem original deste projeto não foi guardada.');return}resetCreate();nav('criar');pendName=p.name;keepId=id;load(new File([f.img],f.imgName||'imagem',{type:f.img.type||'image/png'}))}
+else if(a==='ren'){const n=await ask({title:'Renomear projeto',input:true,value:p.name,ok:'Salvar'});if(n){p.name=n;p.updated=Date.now();await DB.put('projects',p);renderProjects();renderHome();toast('Nome atualizado.')}}
+else if(a==='del'){const ok=await ask({title:'Excluir projeto?',text:'"'+p.name+'" será apagado e não poderá ser recuperado.',ok:'Excluir'});if(ok){await DB.del('projects',id);await DB.del('files',id);projects=projects.filter(x=>x.id!==id);if(curId===id)curId=null;renderProjects();renderHome();toast('Projeto excluído.')}}});
+/* máquinas */
+function refreshMachines(){const sel=$('#mach'),um=userMachines.map(m=>[m.nome+(m.modelo?' · '+m.modelo:''),m.w,m.h]);MAC=um.concat(MAC0);sel.innerHTML='';
+MAC.forEach((m,i)=>sel.add(new Option(m[0]+(i<MAC.length-1?' ('+m[1]+'×'+m[2]+' mm)':''),i)));const di=userMachines.findIndex(m=>m.def);sel.value=String(di>=0?di:0);if(S.img&&cur===2)upd()}
+let editM=null;
+MAC0.slice(0,-1).forEach((m,i)=>$('#m-pre').add(new Option(i===0?'Escolher um modelo…':m[0],i)));$('#m-pre').innerHTML='<option value="">Escolher um modelo…</option>'+MAC0.slice(0,-1).map((m,i)=>'<option value="'+i+'">'+esc(m[0])+' ('+m[1]+'×'+m[2]+' mm)</option>').join('');
+$('#m-pre').onchange=e=>{const m=MAC0[e.target.value];if(!m)return;$('#m-nome').value=$('#m-nome').value||m[0];$('#m-w').value=m[1];$('#m-h').value=m[2]};
+function formM(m){editM=m?m.id:null;$('#m-nome').value=m?m.nome:'';$('#m-mod').value=m?m.modelo:'';$('#m-tipo').value=m?m.tipo:'Doméstica de 1 agulha';$('#m-fmt').value=m?m.fmt:'DST';$('#m-w').value=m?m.w:100;$('#m-h').value=m?m.h:100;$('#m-obs').value=m?m.obs:'';$('#m-def').checked=m?!!m.def:!userMachines.length;$('#m-pre').value='';$('#m-title').textContent=m?'Editar máquina':'Adicionar máquina';$('#m-cancel').hidden=!m}
+async function saveMachines(){await DB.put('kv',{k:'machines',v:userMachines});refreshMachines();renderMachines();renderHome()}
+$('#m-save').onclick=async()=>{const nome=$('#m-nome').value.trim(),w=+$('#m-w').value,h=+$('#m-h').value;if(!nome){toast('Escreva o nome da máquina.');$('#m-nome').focus();return}if(!(w>=30&&h>=30)){toast('Informe a largura e a altura do aro (mínimo 30 mm).');return}
+const o={id:editM||('m'+Date.now().toString(36)),nome,modelo:$('#m-mod').value.trim(),tipo:$('#m-tipo').value,fmt:$('#m-fmt').value,w,h,obs:$('#m-obs').value.trim(),def:$('#m-def').checked};
+if(o.def)userMachines.forEach(m=>m.def=false);const i=userMachines.findIndex(m=>m.id===o.id);if(i>=0)userMachines[i]=o;else userMachines.push(o);if(!userMachines.some(m=>m.def))userMachines[0].def=true;
+await saveMachines();formM(null);toast('Máquina salva.')};
+$('#m-cancel').onclick=()=>formM(null);
+function renderMachines(){$('#m-empty').hidden=userMachines.length>0;$('#m-list').innerHTML=userMachines.map(m=>'<div class="d-mc" data-id="'+m.id+'"><div><h3>'+esc(m.nome)+(m.def?'<span class="d-badge">Padrão</span>':'')+'</h3><p>'+esc(m.modelo?m.modelo+' · ':'')+esc(m.tipo)+'</p><p>Aro '+m.w+'×'+m.h+' mm · arquivo '+esc(m.fmt)+(m.obs?' · '+esc(m.obs):'')+'</p></div><div class="d-act" style="margin:0"><button class="sec" data-m="def">Tornar padrão</button><button class="sec" data-m="ed">Editar</button><button class="sec" data-m="del">Excluir</button></div></div>').join('')}
+$('#m-list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('.d-mc').dataset.id,m=userMachines.find(x=>x.id===id);if(!m)return;
+if(b.dataset.m==='def'){userMachines.forEach(x=>x.def=x.id===id);await saveMachines();toast('Máquina padrão atualizada.')}
+else if(b.dataset.m==='ed'){formM(m);scrollTo({top:0,behavior:'smooth'})}
+else if(b.dataset.m==='del'){const ok=await ask({title:'Excluir máquina?',text:'"'+m.nome+'" será removida da lista.',ok:'Excluir'});if(ok){userMachines=userMachines.filter(x=>x.id!==id);if(userMachines.length&&!userMachines.some(x=>x.def))userMachines[0].def=true;await saveMachines();toast('Máquina excluída.')}}});
+/* ajuda: assistente e suporte */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const KB=[
+{k:['pendrive','usb','salvar','levar','passar','copiar'],a:'Em Criar, na última etapa, toque em "Enviar para pendrive" e escolha a pasta do pendrive. Use um pendrive pequeno em FAT32 e deixe o arquivo na pasta principal, com nome curto.'},
+{k:['formato','dst','pes','jef','nao le','nao abre','converter','exp'],a:'O arquivo sai em DST. Brother costuma ler PES e Janome lê JEF. Se a sua máquina não abrir o DST, converta num programa de bordado ou no conversor do fabricante.'},
+{k:['tecido','estabilizador','papel','rasgar','malha','jeans','toalha'],a:'Cada tecido pede um estabilizador. Tecido firme: papel que se rasga. Malha e camiseta: papel que fica na peça. Toalha e moletom: filme que dissolve por cima. A etapa Tecido em Criar mostra a recomendação.'},
+{k:['foto','imagem','qual imagem','fundo','logo','desenho'],a:'Logotipos, ícones e desenhos com fundo liso dão o resultado mais nítido. Fotos funcionam no estilo Foto, que mistura fios, mas detalhes muito pequenos se perdem.'},
+{k:['cores','quantas','trocar linha','troca'],a:'Cada cor é uma troca de linha. Em máquinas de 1 agulha a troca é manual, então 8 a 15 cores é prático. O modo automático usa só as cores necessárias.'},
+{k:['salto','saltos','fio solto','cortar','corte'],a:'Cada região da mesma cor é bordada em separado, e isso gera saltos. Ative o corte automático da máquina ou apare os fios soltos depois.'},
+{k:['tamanho','aro','area','grande','pequeno'],a:'Em Minha máquina você cadastra a área do aro. Em Criar, o tamanho do bordado nunca passa dessa área, com 5 mm de margem.'},
+{k:['detalhe','nitido','nitidez','fino','fio fino','qualidade'],a:'Para mais detalhe: escolha precisão Máxima, fio Fino ou Ultrafino nas opções avançadas e, para fotos, aumente a nitidez. Fio fino pede linha 60wt e agulha 65/9.'},
+{k:['projeto','projetos','onde fica','guardado','apagou','perdi'],a:'Tudo que você salva aparece em Meus projetos. Para guardar de verdade, abra o arquivo direto no navegador do mesmo aparelho. Em Meus projetos você baixa, renomeia, reabre ou exclui.'},
+{k:['maquina','cadastrar','modelo'],a:'Em Minha máquina você cadastra nome, tipo, área do aro e o arquivo que ela lê. A máquina padrão já vem escolhida em Criar.'},
+{k:['teste','retalho','testar'],a:'Sempre teste num retalho do mesmo tecido, com a mesma linha e o mesmo estabilizador, antes do bordado final.'},
+{k:['lento','demora','travou','devagar'],a:'Precisão Ultra, muitas cores e aro grande exigem mais cálculo. Use "Máxima" ou "Alta" na precisão ou reduza o número de cores.'}];
+const SUG=['Como levo para o pendrive?','Minha máquina não lê o arquivo','Qual imagem fica melhor?','Quantas cores usar?'];
+function say2(t,me){const l=$('#c-log'),d=document.createElement('div');d.className='d-m '+(me?'me':'bot');d.textContent=t;l.appendChild(d);l.scrollTop=l.scrollHeight}
+function ans(q){const t=norm(q);let best=null,bs=0;KB.forEach(e=>{const s=e.k.reduce((a,w)=>a+(t.includes(w)?1:0),0);if(s>bs){bs=s;best=e}});return best?best.a:'Não encontrei uma resposta pronta para isso. Tente outras palavras, ou use o formulário "Falar com o suporte" ao lado.'}
+function sendC(q){q=(q||$('#c-in').value).trim();if(!q)return;say2(q,true);$('#c-in').value='';setTimeout(()=>say2(ans(q)),350)}
+$('#c-go').onclick=()=>sendC();$('#c-in').onkeydown=e=>{if(e.key==='Enter')sendC()};
+$('#c-chips').innerHTML=SUG.map(s=>'<button type="button">'+esc(s)+'</button>').join('');$('#c-chips').onclick=e=>{const b=e.target.closest('button');if(b)sendC(b.textContent)};
+say2('Olá! Sou o assistente de ajuda. Pergunte como usar o painel ou toque em uma sugestão.');
+$('#s-go').onclick=async()=>{const a=$('#s-ass').value.trim(),m=$('#s-msg').value.trim();if(!m){toast('Escreva a mensagem.');return}
+if(SUPORTE_EMAIL){location.href='mailto:'+SUPORTE_EMAIL+'?subject='+encodeURIComponent(a||'Ajuda')+'&body='+encodeURIComponent(m);return}
+try{const cur0=(await DB.get('kv','msgs'))||{k:'msgs',v:[]};cur0.v.push({t:Date.now(),a,m});await DB.put('kv',cur0)}catch(e){}$('#s-ass').value='';$('#s-msg').value='';toast('Mensagem registrada. Retornaremos assim que possível.')};
+/* início do painel */
+(async()=>{nav(location.hash.slice(1)||'inicio');await DB.open();if(!DB.db)$('#d-warn').hidden=false;
+try{const k=await DB.get('kv','machines');userMachines=(k&&k.v)||[]}catch(e){userMachines=[]}
+try{projects=await DB.all('projects')}catch(e){projects=[]}
+refreshMachines();formM(null);renderHome();renderProjects();renderMachines()})();
+
+/* ===== Assinaturas (Supabase): quem pagou, quem não pagou, quem renovou ===== */
+const SB_URL='https://frfcfjkcxuupgdxnjyru.supabase.co',SB_KEY='sb_publishable_jbZI71uiZRrz_sv5cIYSQg_pzTd7Zyq';
+let sb=null,sess=null,perfil=null,minhaAss=null,assin=[],planosL=[],payTarget=null;
+try{if(window.supabase)sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true}})}catch(e){sb=null}
+const SIT={em_dia:['Em dia','var(--ok)'],vencida:['Vencida (não renovou)','var(--warn)'],nunca_pagou:['Nunca pagou','var(--mut)'],cancelada:['Cancelada','var(--warn)']};
+const traduz=m=>/not confirmed/i.test(m)?'Confirme o seu e-mail antes de entrar. Veja a caixa de entrada e o spam.':/Failed to fetch|NetworkError|Load failed/i.test(m)?'Sem conexão com o servidor. Abra o painel pelo endereço publicado, com a internet ligada.':/Invalid login/i.test(m)?'E-mail ou senha incorretos.':/already registered/i.test(m)?'Este e-mail já tem conta. Toque em "Já tenho conta".':/Password should/i.test(m)?'A senha precisa ter pelo menos 8 caracteres.':/rate limit/i.test(m)?'Muitas tentativas. Aguarde um pouco.':m;
+function openDlg(s){const d=$(s);if(typeof d.showModal==='function')d.showModal();else d.setAttribute('open','')}
+function closeDlg(s){const d=$(s);if(typeof d.close==='function')d.close();else d.removeAttribute('open')}
+function renderConta(){const b=$('#acct-btn');if(!sess){b.textContent='Entrar';return}const n=(perfil&&perfil.nome)||(sess.user.email||'').split('@')[0];b.textContent=n.split(' ')[0]+(isAdmin?' · admin':'')}
+async function carregaConta(){if(!sb)return;try{const r=await sb.auth.getSession();sess=r.data&&r.data.session;if(!sess){perfil=null;isAdmin=false;minhaAss=null;renderConta();return}
+const uid=sess.user.id,[p,ad,as]=await Promise.all([sb.from('perfis').select('nome,email').eq('id',uid).maybeSingle(),sb.from('admins').select('user_id').eq('user_id',uid).maybeSingle(),sb.from('v_assinantes').select('*').eq('user_id',uid).maybeSingle()]);
+perfil=p.data;isAdmin=!!ad.data;minhaAss=as.data;renderConta()}catch(e){}}
+let authMode='in';
+function authUI(){$('#au-t').textContent=authMode==='in'?'Entrar':'Criar conta';$('#au-ok').textContent=authMode==='in'?'Entrar':'Criar conta';$('#au-sw').textContent=authMode==='in'?'Criar conta':'Já tenho conta';$('#au-nome-w').hidden=authMode==='in';$('#au-msg').textContent=''}
+$('#au-sw').onclick=()=>{authMode=authMode==='in'?'up':'in';authUI()};$('#au-x').onclick=()=>closeDlg('#authd');
+$('#au-ok').onclick=async()=>{const email=$('#au-email').value.trim(),pw=$('#au-pass').value,m=$('#au-msg');if(!email||pw.length<8){m.textContent='Informe o e-mail e uma senha com pelo menos 8 caracteres.';return}
+$('#au-ok').disabled=true;try{const r=authMode==='in'?await sb.auth.signInWithPassword({email,password:pw}):await sb.auth.signUp({email,password:pw,options:{data:{nome:$('#au-nome').value.trim()}}});
+if(r.error){m.textContent=traduz(r.error.message);return}
+if(authMode==='up'&&r.data&&r.data.user&&r.data.user.identities&&r.data.user.identities.length===0){m.textContent='Este e-mail já tem conta. Toque em "Já tenho conta".';return}
+if(authMode==='up'&&!(r.data&&r.data.session)){m.textContent='Conta criada. Confirme pelo e-mail que enviamos e depois entre.';return}
+closeDlg('#authd');$('#au-pass').value='';await carregaConta();toast('Bem-vindo!')}catch(e){m.textContent=traduz(String(e&&e.message||e))===String(e&&e.message||e)?'Não foi possível conectar. Tente de novo.':traduz(String(e.message))}finally{$('#au-ok').disabled=false}};
+function statusTxt(a){if(!a||a.situacao==='nunca_pagou')return'Você ainda não tem uma assinatura ativa.';if(a.situacao==='em_dia')return'Assinatura em dia até '+fmtD(a.vence_em)+(a.renovacoes>0?' (renovada '+a.renovacoes+'x).':'.');if(a.situacao==='vencida')return'Sua assinatura venceu em '+fmtD(a.vence_em)+'. Renove para continuar.';return'Sua assinatura foi cancelada.'}
+$('#acct-btn').onclick=()=>{if(!sb){toast('Não foi possível carregar o serviço de contas. Verifique a internet e abra pelo endereço publicado.');return}
+if(!sess){authMode='in';authUI();openDlg('#authd');return}
+$('#ac-n').textContent=(perfil&&perfil.nome)||'Minha conta';$('#ac-e').textContent=sess.user.email||'';$('#ac-s').textContent=statusTxt(minhaAss);$('#ac-adm').hidden=!isAdmin;openDlg('#acctd')};
+$('#ac-x').onclick=()=>closeDlg('#acctd');
+$('#ac-out').onclick=async()=>{try{await sb.auth.signOut()}catch(e){}sess=null;perfil=null;isAdmin=false;minhaAss=null;renderConta();closeDlg('#acctd');if(curV==='assinantes')nav('inicio');toast('Você saiu da conta.')};
+$('#ac-adm').onclick=()=>{closeDlg('#acctd');nav('assinantes')};
+/* painel do administrador */
+const dinheiro=c=>'R$ '+(c/100).toLocaleString('pt-BR',{minimumFractionDigits:2});
+async function renderAssinantes(){if(!isAdmin||!sb)return;const r=await sb.from('v_assinantes').select('*').order('cadastrado_em',{ascending:false});if(r.error){toast('Não foi possível carregar os assinantes.');return}assin=r.data||[];desenhaA()}
+function rowA(a){const s=SIT[a.situacao]||['—','var(--mut)'];return'<div class="d-mc" data-u="'+esc(a.user_id)+'"><div><h3>'+esc(a.nome||'(sem nome)')+' <span class="d-sit" style="color:'+s[1]+'">'+s[0]+'</span></h3><p>'+esc(a.email||'')+'</p><p>'+(a.plano_id?'Plano '+esc(a.plano_id)+' · ':'')+(a.vence_em?'vence em '+fmtD(a.vence_em):'sem vencimento')+' · '+(a.qtd_pagamentos||0)+' pagamento(s)'+(a.ultimo_pagamento?' · último em '+fmtD(a.ultimo_pagamento):'')+(a.renovacoes>0?' · renovou '+a.renovacoes+'x':'')+'</p></div><div class="d-act" style="margin:0"><button data-p="pay">Registrar pagamento</button>'+(a.assinatura_id&&a.situacao!=='cancelada'?'<button class="sec" data-p="cancel">Cancelar</button>':'')+'</div></div>'}
+function desenhaA(){const q=$('#a-q').value.toLowerCase(),f=$('#a-f').value,l=assin.filter(a=>(!q||((a.nome||'')+' '+(a.email||'')).toLowerCase().includes(q))&&(!f||(f==='renovou'?a.renovacoes>0:a.situacao===f))),c=k=>assin.filter(a=>a.situacao===k).length;
+$('#a-stats').innerHTML=[['Cadastrados',assin.length],['Em dia',c('em_dia')],['Vencidas (não renovaram)',c('vencida')],['Nunca pagaram',c('nunca_pagou')],['Cancelados',c('cancelada')],['Já renovaram',assin.filter(a=>a.renovacoes>0).length]].map(x=>'<div class="d-stat"><b>'+x[1]+'</b><span>'+x[0]+'</span></div>').join('');
+$('#a-empty').hidden=l.length>0;$('#a-list').innerHTML=l.map(rowA).join('')}
+$('#a-q').oninput=$('#a-f').onchange=desenhaA;
+$('#a-csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',h=['nome','email','situacao','plano','vence_em','ultimo_pagamento','pagamentos','renovacoes','cadastrado_em'];
+const rows=assin.map(a=>[a.nome,a.email,a.situacao,a.plano_id,a.vence_em,a.ultimo_pagamento,a.qtd_pagamentos,a.renovacoes,a.cadastrado_em].map(q).join(','));
+const b=new Blob(['\ufeff'+[h.join(',')].concat(rows).join('\n')],{type:'text/csv;charset=utf-8'}),x=document.createElement('a');x.href=URL.createObjectURL(b);x.download='assinantes.csv';document.body.appendChild(x);x.click();x.remove()};
+$('#a-list').addEventListener('click',async e=>{const b=e.target.closest('button[data-p]');if(!b)return;const a=assin.find(x=>x.user_id===b.closest('.d-mc').dataset.u);if(!a)return;
+if(b.dataset.p==='pay'){payTarget=a;if(!planosL.length){const r=await sb.from('planos').select('*').eq('ativo',true);planosL=r.data||[]}
+$('#pd-pl').innerHTML=planosL.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.nome)+' ('+p.periodo_dias+' dias)</option>').join('');$('#pd-who').textContent=(a.nome||a.email||'')+(a.email&&a.nome?' · '+a.email:'');
+const p0=planosL[0];$('#pd-v').value=p0?(p0.preco_centavos/100).toFixed(2):'';$('#pd-d').value=new Date().toISOString().slice(0,10);openDlg('#payd')}
+else{const ok=await ask({title:'Cancelar assinatura?',text:(a.nome||a.email)+' perde o acesso quando a assinatura vencer.',ok:'Cancelar assinatura'});if(!ok)return;
+const r=await sb.from('assinaturas').update({status:'cancelada',cancelada_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).eq('id',a.assinatura_id);if(r.error){toast('Não foi possível cancelar.');return}toast('Assinatura cancelada.');renderAssinantes()}});
+$('#pd-pl').onchange=()=>{const p=planosL.find(x=>x.id===$('#pd-pl').value);if(p)$('#pd-v').value=(p.preco_centavos/100).toFixed(2)};
+$('#pd-x').onclick=()=>closeDlg('#payd');
+$('#pd-ok').onclick=async()=>{if(!payTarget)return;const v=Math.round(parseFloat($('#pd-v').value||'0')*100),d=$('#pd-d').value;if(!(v>=0)||!d){toast('Confira o valor e a data.');return}
+$('#pd-ok').disabled=true;const r=await sb.rpc('admin_registrar_pagamento',{p_user:payTarget.user_id,p_plano:$('#pd-pl').value,p_valor:v,p_pago_em:new Date(d+'T12:00:00').toISOString()});$('#pd-ok').disabled=false;
+if(r.error){toast('Não foi possível registrar o pagamento.');return}closeDlg('#payd');toast('Pagamento registrado.');renderAssinantes()};
+if(sb){carregaConta();try{sb.auth.onAuthStateChange(()=>setTimeout(carregaConta,0))}catch(e){}}
+</script>
+</body>
+</html>
