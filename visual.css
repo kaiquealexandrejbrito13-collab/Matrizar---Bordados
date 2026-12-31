@@ -1,0 +1,9 @@
+/* Matrizar - visual simples: fundo branco e seções rosa blush */
+:root:root:root{--bg:#ffffff;--fg:#3b2a2f;--mut:#6f565c;--bd:#efc9cf;--ac:#e8a2b1;--acf:#3b2a2f;--card:#fbe3e6;color-scheme:light}
+body,.d-main,.d-nav,.d-side{background:#fff!important}
+.panel,#v-projetos,#v-maquina,#v-ajuda,.d-stats,.d-hub{background:var(--card);border:0;border-radius:18px;padding:16px;box-shadow:none}
+.panel,.d-hub,.d-stats{margin-bottom:16px}
+.d-sc,.d-stat,.d-card,.drop,.fx-guia{background:#fff!important;border:1px solid var(--bd)!important;box-shadow:none!important;color:var(--fg)!important}
+.d-sc.main{background:var(--ac)!important}
+input:not([type=range]):not([type=checkbox]),select,textarea{background:#fff!important}
+button.sec{background:#fff}
